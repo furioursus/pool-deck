@@ -10,7 +10,7 @@
     "128": "icons/icon-128.png"
   },
   "permissions": ["storage"],
-  "host_permissions": ["https://moxfield.com/*", "https://www.moxfield.com/*", "https://api2.moxfield.com/*"],
+  "host_permissions": ["https://moxfield.com/*"],
   "action": {
     "default_title": "Pool Deck",
     "default_popup": "popup/popup.html",
@@ -21,7 +21,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://moxfield.com/*", "https://www.moxfield.com/*"],
+      "matches": ["https://moxfield.com/*"],
       "js": ["shared.js", "content.js"],
       "run_at": "document_idle"
     }

@@ -56,3 +56,19 @@ test('the committed userscript matches its sources', () => {
   const { render, OUT } = require('../scripts/build-userscript.js');
   assert.equal(fs.readFileSync(OUT, 'utf8'), render(), 'Run: node scripts/build-userscript.js --write');
 });
+
+test('the store package includes every file Chrome loads', () => {
+  const fs = require('node:fs');
+  const { FILES, chromeManifest } = require('../scripts/package-extension.js');
+  const m = chromeManifest();
+  const html = fs.readFileSync('popup/popup.html', 'utf8');
+  const needed = [
+    ...Object.values(m.icons),
+    ...Object.values(m.action.default_icon),
+    m.action.default_popup,
+    ...m.content_scripts.flatMap((c) => [...(c.js || []), ...(c.css || [])]),
+    ...[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((x) => require('node:path').join('popup', x[1])),
+  ].map((f) => require('node:path').normalize(f));
+  for (const f of new Set(needed)) assert.ok(FILES.includes(f), `${f} is missing from the package`);
+  assert.equal(m.browser_specific_settings, undefined);
+});

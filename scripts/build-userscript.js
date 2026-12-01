@@ -26,7 +26,6 @@ const render = () => {
     `// @downloadURL  ${RAW}`,
     '// @icon         https://raw.githubusercontent.com/furioursus/pool-deck/main/icons/icon-48.png',
     '// @match        https://moxfield.com/*',
-    '// @match        https://www.moxfield.com/*',
     '// @grant        GM_getValue',
     '// @grant        GM_setValue',
     '// @grant        GM.getValue',

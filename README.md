@@ -26,7 +26,8 @@ Firefox removes temporary add-ons when it restarts, so you'll need to load it ag
 **Tampermonkey or Violentmonkey (any browser)**
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/) if you don't have one.
-2. Open [pool-deck.user.js](https://raw.githubusercontent.com/furioursus/pool-deck/main/pool-deck.user.js) and click **Install**.
+2. In Chrome, Edge, or Brave, go to `chrome://extensions`, click **Details** on Tampermonkey (or Violentmonkey), and turn on **Allow User Scripts**. Without it, no userscripts run. On older browser versions that don't show this switch, turn on **Developer mode** (top right) instead. Firefox doesn't need this step.
+3. Open [pool-deck.user.js](https://raw.githubusercontent.com/furioursus/pool-deck/main/pool-deck.user.js) and click **Install**.
 
 The userscript checks this repo for updates on its own. You don't need the ZIP for it.
 
@@ -59,7 +60,7 @@ The CSV uses the ManaBox format that Mana Pool imports: name, set code, collecto
 
 This is an unofficial, fan-made tool. It isn't made, endorsed, or supported by Moxfield or Mana Pool, and their names appear here only to say which sites it works with. Please don't contact either of them for help with it.
 
-The extension and the userscript read the deck you have open on moxfield.com, the same way the page itself does, and saves a file to your computer. It never logs in, uploads, or changes anything on Moxfield or Mana Pool, and it doesn't collect or send your data anywhere.
+The extension and the userscript read the deck you have open on moxfield.com, the same way the page itself does, and save a file to your computer. They never log in, upload, or change anything on Moxfield or Mana Pool, and they don't collect or send your data anywhere.
 
 You use it at your own risk. It comes as is, with no guarantees, and I'm not responsible for wrong listings, prices, or anything else that happens while it's installed. Either site can change at any time, which may break things, so always check your Mana Pool inventory after an import. If something looks wrong, open an issue on this repo.
 
@@ -67,8 +68,17 @@ You use it at your own risk. It comes as is, with no guarantees, and I'm not res
 
 - `shared.js` holds the CSV logic both versions use. The extension adds `content.js` and `popup/`; the userscript adds `userscript/main.js`.
 - `pool-deck.user.js` is generated, never edited by hand. After changing `shared.js`, `userscript/main.js` or the manifest's version, run `node scripts/build-userscript.js --write`. Without `--write` it only reports whether the file would change.
-- `node --test test/shared.test.js` runs the tests, including one that fails when `pool-deck.user.js` is out of date.
-- Bump `version` in `manifest.json` for each release; the userscript takes its version from there, which is how Tampermonkey notices an update.
+- `node --test test/shared.test.js` runs the tests, including ones that fail when `pool-deck.user.js` is out of date or the store package would miss a file Chrome loads.
+- Bump `version` in `manifest.json` for each release; the userscript takes its version from there, which is how Tampermonkey notices an update, and the Chrome Web Store rejects an upload whose version isn't higher than the last.
+
+### Chrome Web Store
+
+- [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md) holds everything the developer dashboard asks for: listing copy, permission justifications, privacy answers and version history. Update it in the same change as anything it describes.
+- [PRIVACY.md](PRIVACY.md) is the privacy policy the listing links to.
+- `node scripts/package-extension.js --write` builds `dist/pool-deck-v<version>.zip` from an allowlist of the files Chrome runs, with the Firefox-only manifest key removed.
+- `node scripts/store-assets.js --write` renders the screenshots and promo tiles in `store-assets/` from the real popup with sample deck data. Re-run it when the popup changes.
+
+Both scripts only report what they would do unless you add `--write`.
 
 ## License
 
