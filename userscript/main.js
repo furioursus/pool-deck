@@ -30,6 +30,7 @@ if (!window.__poolDeckUserscript) {
     :host {
       --bg: #f4f6f9; --card: #ffffff; --ink: #1f2733; --muted: #5b6577; --line: #dde2ea;
       --accent: #1d4ed8; --accent-soft: #e8eefc; --warn: #c2410c; --tile: #0369a1;
+      --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235b6577' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
       all: initial;
       position: fixed; top: 64px; right: 16px; z-index: 2147483000;
       display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
@@ -38,7 +39,8 @@ if (!window.__poolDeckUserscript) {
     }
     @media (prefers-color-scheme: dark) {
       :host { --bg: #12161d; --card: #1b212b; --ink: #e8ecf2; --muted: #9aa5b7; --line: #2c3442;
-        --accent: #8fb0ff; --accent-soft: #24304a; --warn: #fb923c; }
+        --accent: #8fb0ff; --accent-soft: #24304a; --warn: #fb923c;
+        --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239aa5b7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
     }
     :host([hidden]) { display: none !important; }
     * { box-sizing: border-box; }
@@ -70,6 +72,8 @@ if (!window.__poolDeckUserscript) {
     .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
     select, input[type="number"] { padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px;
       background: var(--bg); color: var(--ink); font: inherit; font-size: 12.5px; }
+    select { appearance: none; padding-right: 26px; background-image: var(--caret); background-position: right 9px center;
+      background-size: 10px 6px; background-repeat: no-repeat; cursor: pointer; }
     .pct { display: flex; align-items: center; gap: 4px; }
     .pct input { width: 64px; text-align: right; }
     .primary { padding: 9px 12px; border: 1px solid var(--accent); border-radius: 7px; background: var(--accent);
@@ -88,7 +92,7 @@ if (!window.__poolDeckUserscript) {
     <section class="panel" id="panel" role="dialog" aria-labelledby="pd-title" hidden>
       <header class="head">
         <h1 id="pd-title">Pool Deck</h1>
-        <p class="sub">Moxfield deck → Mana Pool CSV</p>
+        <p class="sub" id="sub"></p>
         <button type="button" class="x" id="close" aria-label="Close Pool Deck">×</button>
       </header>
       <section class="card" aria-live="polite">
@@ -119,17 +123,18 @@ if (!window.__poolDeckUserscript) {
         <label class="field" id="pct-field"><span>Percent of that price</span>
           <span class="pct"><input id="pricePct" type="number" min="1" max="500" step="1" inputmode="numeric" /> %</span>
         </label>
-        <p class="hint">Prices come from Moxfield's copy of each price and become your listing price on import.</p>
+        <p class="hint" id="price-hint"></p>
       </section>
       <button type="button" class="primary" id="export" disabled>Download CSV</button>
       <p class="status" id="status" role="status" aria-live="polite"></p>
-      <p class="fine">Unofficial. Not affiliated with Moxfield or Mana Pool. Double-check your inventory after importing.</p>
+      <p class="fine">Unofficial. Not affiliated with Mana Pool or any deck site. Double-check your inventory after importing.</p>
     </section>
   `;
 
   const start = async () => {
     let settings = await readSettings();
-    let deckId = null;
+    const site = PD.siteOf(location.href);
+    let deckRef = null;
     let deck = null;
     let error = null;
     let loadSeq = 0;
@@ -141,9 +146,11 @@ if (!window.__poolDeckUserscript) {
     root.innerHTML = `<style>${CSS}</style>${HTML}`;
     document.body.append(host);
     const $ = (id) => root.getElementById(id);
+    $('sub').textContent = PD.subtitle(site);
+    $('price-hint').textContent = PD.priceHint(site);
 
     $('boards').replaceChildren(
-      ...PD.BOARDS.map((b) => {
+      ...PD.boardsFor(site).map((b) => {
         const label = document.createElement('label');
         label.className = 'check';
         const input = document.createElement('input');
@@ -186,19 +193,19 @@ if (!window.__poolDeckUserscript) {
       }
       const result = PD.build(deck, settings);
       $('deck-name').textContent = deck.name || 'Untitled deck';
-      $('deck-stats').textContent = PD.stats(result.copies, result.rows.length, result.value, settings.priceSource);
+      $('deck-stats').textContent = PD.stats(result.copies, result.rows.length, result.value, result.priceSource);
       $('deck-notes').replaceChildren(...PD.notes(result.report).map(note));
       $('export').disabled = result.rows.length === 0;
     };
 
     const loadDeck = async () => {
       const seq = ++loadSeq;
-      const id = deckId;
+      const ref = deckRef;
       deck = null;
       error = null;
       renderDeck();
       try {
-        const data = await PD.fetchDeck(id);
+        const data = await PD.fetchDeck(ref);
         if (seq !== loadSeq) return;
         deck = data;
       } catch (err) {
@@ -256,11 +263,11 @@ if (!window.__poolDeckUserscript) {
     });
 
     const onRoute = () => {
-      const id = PD.deckIdFrom(location.href);
-      if (id === deckId) return;
-      deckId = id;
-      host.hidden = !id;
-      if (!id) setOpen(false);
+      const ref = PD.deckFrom(location.href);
+      if (ref?.id === deckRef?.id) return;
+      deckRef = ref;
+      host.hidden = !ref;
+      if (!ref) setOpen(false);
       else if (isOpen()) loadDeck();
     };
 

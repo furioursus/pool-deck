@@ -5,17 +5,40 @@ How the code is laid out, what the CSV contains, how to build the userscript and
 ## Layout
 
 - `shared.js` holds the CSV logic both versions use. The extension adds `content.js` and `popup/`; the userscript adds `userscript/main.js`.
+- Each supported site is an entry in `SITES` in `shared.js`: how to read the deck ID from a URL, which boards it has, which price sources it has, its deck API, and an adapter that turns its JSON into Moxfield's shape. `build()` only reads that shape, so a new site is one more entry plus tests.
 
 ## CSV format
 
 The CSV uses the ManaBox format that Mana Pool imports: name, set code, collector number, finish, quantity, Scryfall ID, condition, language and price.
 
-- **Printings:** each card keeps the exact printing, finish (normal, foil or etched) and language chosen on Moxfield. The same printing in two boards becomes one row.
+- **Printings:** each card keeps the exact printing, finish (normal, foil or etched) and language chosen on the deck site. The same printing in two boards becomes one row.
 - **Condition:** one condition for the whole file. Mana Pool reads ManaBox's grade names, so Near Mint is written as `mint`, not `near_mint` (Mana Pool reads `near_mint` as Lightly Played).
-- **Price:** Mana Pool's price or TCGplayer market, as Moxfield shows them, times the percent set, rounded to the cent. This becomes the listing price.
+- **Price:** Mana Pool's price or TCGplayer market, as the deck site shows them, times the percent set, rounded to the cent. This becomes the listing price.
 - **Missing prices:** a printing with no price for its finish (often etched cards and 30th Anniversary Edition) gets a blank price. Mana Pool skips blank-price rows on import, so Pool Deck lists them for the user to add by hand.
-- **Left out:** maybeboard (unless ticked), tokens, cards marked as proxies (unless unticked), and cards Moxfield has no Scryfall ID for.
+- **Left out:** maybeboard (unless ticked), tokens, cards marked as proxies (unless unticked), and cards the site has no Scryfall ID for.
 - **Quantity:** at most 99 per printing; Pool Deck says when a row was capped.
+
+## Sites
+
+Each site's API and quirks, as the adapters in `shared.js` read them.
+
+| Site | Deck API | Boards | Prices | Language |
+|------|----------|--------|--------|----------|
+| Moxfield | `api2.moxfield.com/v3/decks/all/<id>` | Commanders, companions, mainboard, sideboard, maybeboard, signature spells, attractions, stickers | Mana Pool and TCGplayer, per finish | Per card |
+| Archidekt | `archidekt.com/api/decks/<id>/` | From each card's first category: premier category = commanders, `Sideboard`, `Maybeboard` or any category outside the deck = maybeboard, the rest mainboard | Mana Pool and TCGplayer, nonfoil and foil | None; written as English |
+| Deckstats | `deckstats.net/api/decks/<id>` | Zones `commander`, `main`, `sideboard`, `maybeboard`; `tokens` is skipped | TCGplayer only | None; written as English |
+| Cube Cobra | `cubecobra.com/cube/api/cubeJSON/<id>` | Mainboard and maybeboard; `basics` is skipped | Mana Pool nonfoil only, TCGplayer nonfoil and foil | Per card |
+
+- **Archidekt etched:** Archidekt has no etched price. For a printing that only comes etched, its foil price is the etched price, so Pool Deck uses it; when the printing also comes in foil, the etched price stays blank.
+- **Deckstats printings:** an entry with `set_id` 0 has no printing picked, and Deckstats fills in its default. Pool Deck keeps it and lists it in the popup for the user to check.
+- **Deckstats prices:** a price marked `approximate` is borrowed from another printing, so Pool Deck leaves it blank.
+- **Deckstats bot check:** Deckstats sits behind a Cloudflare check, so its API answers only from a real browser on deckstats.net, never from `curl`.
+- **Cube Cobra status:** `Proxied` counts as a proxy; `Not Owned` and `Borrowed` are always left out.
+- **Missing price source:** when a site lacks the chosen source, Pool Deck uses the one it has and says so in the popup, without changing the saved choice.
+
+## Permissions
+
+Moxfield is the only host permission, and its content script is the only one declared. Every other site works through `activeTab` and `scripting`: clicking the toolbar button grants the popup that one tab, and the popup injects `shared.js` and `content.js` if they aren't there yet. Neither permission shows an install warning, so adding a site never makes Chrome disable Pool Deck for existing users until they accept new permissions. A test fails if `host_permissions`, the content script matches, or `permissions` grow beyond that.
 
 ## Userscript
 

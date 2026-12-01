@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Pool Deck",
-  "version": "0.1.0",
-  "description": "Turn a Moxfield deck into a CSV you can import into your Mana Pool seller inventory.",
+  "version": "0.2.0",
+  "description": "Turn a Moxfield, Archidekt or Deckstats deck, or a Cube Cobra cube, into a CSV for your Mana Pool seller inventory.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": ["https://moxfield.com/*"],
   "action": {
     "default_title": "Pool Deck",

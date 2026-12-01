@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Pool Deck
 // @namespace    https://github.com/furioursus/pool-deck
-// @version      0.1.0
-// @description  Turn a Moxfield deck into a CSV you can import into your Mana Pool seller inventory.
+// @version      0.2.0
+// @description  Turn a Moxfield, Archidekt or Deckstats deck, or a Cube Cobra cube, into a CSV for your Mana Pool seller inventory.
 // @author       Christopher Kennedy-Nuñez
 // @license      MIT
 // @homepageURL  https://github.com/furioursus/pool-deck
@@ -11,6 +11,9 @@
 // @downloadURL  https://raw.githubusercontent.com/furioursus/pool-deck/main/pool-deck.user.js
 // @icon         https://raw.githubusercontent.com/furioursus/pool-deck/main/icons/icon-48.png
 // @match        https://moxfield.com/*
+// @match        https://archidekt.com/*
+// @match        https://deckstats.net/*
+// @match        https://cubecobra.com/*
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM.getValue
@@ -50,9 +53,186 @@ const PD = (() => {
     mp: { nonfoil: 'mp', foil: 'mp_foil', etched: 'mp_etched' },
     tcg: { nonfoil: 'usd', foil: 'usd_foil', etched: 'usd_etched' },
   };
+  const PRICE_LABELS = { mp: 'Mana Pool prices', tcg: 'TCGplayer market' };
 
   const MAX_QTY = 99;
   const HEADER = ['Name', 'Set code', 'Collector number', 'Foil', 'Quantity', 'Scryfall ID', 'Condition', 'Language', 'Purchase price'];
+
+  const num = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+
+  const ARCHIDEKT_TOKENS = new Set(['token', 'double_faced_token', 'emblem', 'art_series']);
+
+  const archidektBoard = (entry, categories) => {
+    if (entry.companion) return 'companions';
+    const name = entry.categories?.[0];
+    if (!name) return 'mainboard';
+    const cat = categories.get(name);
+    if (cat?.isPremier) return 'commanders';
+    if (name === 'Sideboard') return 'sideboard';
+    if (name === 'Maybeboard' || cat?.includedInDeck === false) return 'maybeboard';
+    return 'mainboard';
+  };
+
+  const fromArchidekt = (d) => {
+    const categories = new Map((d.categories || []).map((c) => [c.name, c]));
+    const boards = {};
+    for (const entry of d.cards || []) {
+      const c = entry.card || {};
+      if (ARCHIDEKT_TOKENS.has(c.oracleCard?.layout)) continue;
+      const p = c.prices || {};
+      const etchedOnly = !(c.options || []).includes('Foil');
+      const board = archidektBoard(entry, categories);
+      (boards[board] ||= { cards: [] }).cards.push({
+        quantity: entry.quantity,
+        finish: String(entry.modifier || '').toLowerCase(),
+        card: {
+          name: c.oracleCard?.name || c.displayName || '',
+          set: c.edition?.editioncode,
+          cn: c.collectorNumber,
+          scryfall_id: c.uid,
+          lang: 'en',
+          prices: {
+            mp: p.mp,
+            mp_foil: p.mpfoil,
+            usd: p.tcg,
+            usd_foil: p.tcgfoil,
+            mp_etched: etchedOnly ? p.mpfoil : null,
+            usd_etched: etchedOnly ? p.tcgfoil : null,
+          },
+        },
+      });
+    }
+    return { name: d.name, boards };
+  };
+
+  const DECKSTATS_ZONES = { commander: 'commanders', main: 'mainboard', sideboard: 'sideboard', maybeboard: 'maybeboard' };
+
+  const fromDeckstats = (d) => {
+    const boards = {};
+    for (const e of d.entries || []) {
+      const board = e.is_commander ? 'commanders' : e.is_companion ? 'companions' : DECKSTATS_ZONES[e.zone];
+      if (!board) continue;
+      const pr = e.printing || {};
+      const priceFor = (finish) => {
+        const f = e.price_finishes?.[finish];
+        return f?.price_matches?.usd?.approximate ? null : f?.prices?.usd;
+      };
+      (boards[board] ||= { cards: [] }).cards.push({
+        quantity: e.amount,
+        finish: e.is_foil ? 'foil' : 'nonfoil',
+        isProxy: Boolean(e.is_proxy),
+        defaultPrinting: !e.set_id,
+        card: {
+          name: e.name || '',
+          set: pr.set_abbr,
+          cn: pr.collector_number,
+          scryfall_id: pr.scryfall_id,
+          lang: 'en',
+          prices: { usd: priceFor('nonfoil'), usd_foil: priceFor('foil') },
+        },
+      });
+    }
+    return { name: d.deck?.name, boards };
+  };
+
+  const CUBE_FINISH = { foil: 'foil', etched: 'etched' };
+  const CUBE_NOT_OWNED = new Set(['Not Owned', 'Borrowed']);
+
+  const fromCubeCobra = (d) => {
+    const boards = {};
+    for (const key of ['mainboard', 'maybeboard']) {
+      const list = Array.isArray(d.cards?.[key]) ? d.cards[key] : [];
+      boards[key] = {
+        cards: list.map((c) => {
+          const det = c.details || {};
+          const p = det.prices || {};
+          return {
+            quantity: 1,
+            finish: CUBE_FINISH[String(c.finish || '').toLowerCase()] || 'nonfoil',
+            isProxy: c.status === 'Proxied',
+            notOwned: CUBE_NOT_OWNED.has(c.status),
+            card: {
+              name: det.name || '',
+              set: det.set,
+              cn: det.collector_number,
+              scryfall_id: det.scryfall_id || c.cardID,
+              lang: det.language || 'en',
+              prices: { mp: p.mp, usd: p.usd, usd_foil: p.usd_foil, usd_etched: p.usd_etched },
+            },
+          };
+        }),
+      };
+    }
+    return { name: d.name, boards };
+  };
+
+  const SITES = {
+    moxfield: {
+      name: 'Moxfield',
+      kind: 'deck',
+      host: /(^|\.)moxfield\.com$/,
+      id: (path) => path.match(/^\/decks\/([A-Za-z0-9_-]{16,})(?:\/|$)/)?.[1],
+      boards: BOARDS.map((b) => b.key),
+      prices: ['mp', 'tcg'],
+      api: (id) => `https://api2.moxfield.com/v3/decks/all/${encodeURIComponent(id)}`,
+      normalize: (d) => ({ name: d.name, boards: d.boards }),
+    },
+    archidekt: {
+      name: 'Archidekt',
+      kind: 'deck',
+      host: /(^|\.)archidekt\.com$/,
+      id: (path) => path.match(/^\/decks\/(\d+)(?:\/|$)/)?.[1],
+      boards: ['commanders', 'companions', 'mainboard', 'sideboard', 'maybeboard'],
+      labels: { maybeboard: 'Maybeboard and other categories outside the deck' },
+      prices: ['mp', 'tcg'],
+      api: (id) => `https://archidekt.com/api/decks/${id}/`,
+      normalize: fromArchidekt,
+    },
+    deckstats: {
+      name: 'Deckstats',
+      kind: 'deck',
+      host: /(^|\.)deckstats\.net$/,
+      id: (path) => path.match(/^\/decks\/(?:\d+\/)?(\d+)(?:-[^/]*)?\/?$/)?.[1],
+      boards: ['commanders', 'companions', 'mainboard', 'sideboard', 'maybeboard'],
+      prices: ['tcg'],
+      api: (id) => `https://deckstats.net/api/decks/${id}`,
+      normalize: fromDeckstats,
+    },
+    cubecobra: {
+      name: 'Cube Cobra',
+      kind: 'cube',
+      host: /(^|\.)cubecobra\.com$/,
+      id: (path) => path.match(/^\/cube\/(?:list|overview|playtest|analysis|history|about|primer|records|blog)\/([A-Za-z0-9_-]+)\/?$/)?.[1],
+      boards: ['mainboard', 'maybeboard'],
+      prices: ['mp', 'tcg'],
+      api: (id) => `https://cubecobra.com/cube/api/cubeJSON/${encodeURIComponent(id)}`,
+      normalize: fromCubeCobra,
+    },
+  };
+
+  const siteOf = (url) => {
+    try {
+      const { hostname } = new URL(url);
+      return Object.keys(SITES).find((k) => SITES[k].host.test(hostname)) || null;
+    } catch {
+      return null;
+    }
+  };
+
+  const deckFrom = (url) => {
+    const site = siteOf(url);
+    if (!site) return null;
+    const id = SITES[site].id(new URL(url).pathname);
+    return id ? { site, id } : null;
+  };
+
+  const boardsFor = (site) => {
+    const s = SITES[site] || SITES.moxfield;
+    return BOARDS.filter((b) => s.boards.includes(b.key)).map((b) => ({ ...b, label: s.labels?.[b.key] || b.label }));
+  };
 
   const cleanSettings = (raw) => {
     const s = { ...DEFAULT_SETTINGS, ...(raw || {}) };
@@ -69,16 +249,6 @@ const PD = (() => {
   const load = async () => cleanSettings((await chrome.storage.sync.get('settings')).settings);
   const save = async (settings) => chrome.storage.sync.set({ settings: cleanSettings(settings) });
 
-  const deckIdFrom = (url) => {
-    try {
-      const u = new URL(url);
-      if (!/(^|\.)moxfield\.com$/.test(u.hostname)) return null;
-      return u.pathname.match(/^\/decks\/([A-Za-z0-9_-]{16,})(?:\/|$)/)?.[1] || null;
-    } catch {
-      return null;
-    }
-  };
-
   const finishOf = (entry) => {
     const f = String(entry.finish || '').toLowerCase();
     if (f === 'etched') return 'etched';
@@ -86,23 +256,34 @@ const PD = (() => {
     return 'nonfoil';
   };
 
-  const priceOf = (card, finish, settings) => {
-    if (settings.priceSource === 'none') return null;
-    const raw = Number(card.prices?.[PRICE_KEYS[settings.priceSource][finish]]);
-    if (!Number.isFinite(raw) || raw <= 0) return null;
-    return Math.max(0.01, Math.round(raw * settings.pricePct) / 100);
+  const priceOf = (card, finish, source, pct) => {
+    if (source === 'none') return null;
+    const raw = num(card.prices?.[PRICE_KEYS[source][finish]]);
+    return raw == null ? null : Math.max(0.01, Math.round(raw * pct) / 100);
   };
 
   const build = (deck, rawSettings) => {
     const settings = cleanSettings(rawSettings);
+    const site = SITES[deck.site] || SITES.moxfield;
     const rows = new Map();
-    const report = { proxies: 0, noId: [], noPrice: [], capped: [] };
+    const report = { proxies: 0, notOwned: 0, noId: [], noPrice: [], capped: [], defaultPrinting: [], priceFallback: null };
+
+    let priceSource = settings.priceSource;
+    if (priceSource !== 'none' && !site.prices.includes(priceSource)) {
+      priceSource = site.prices[0];
+      report.priceFallback = `${site.name} has no ${PRICE_LABELS[settings.priceSource]}, so prices use ${PRICE_LABELS[priceSource]}`;
+    }
 
     for (const board of settings.boards) {
+      if (!site.boards.includes(board)) continue;
       for (const entry of Object.values(deck.boards?.[board]?.cards || {})) {
         const card = entry.card || {};
         const qty = Number(entry.quantity) || 0;
         if (qty < 1) continue;
+        if (entry.notOwned) {
+          report.notOwned += qty;
+          continue;
+        }
         if (entry.isProxy && settings.skipProxies) {
           report.proxies += qty;
           continue;
@@ -127,7 +308,8 @@ const PD = (() => {
           quantity: qty,
           scryfallId: card.scryfall_id,
           lang,
-          price: priceOf(card, finish, settings),
+          price: priceOf(card, finish, priceSource, settings.pricePct),
+          defaultPrinting: Boolean(entry.defaultPrinting),
         });
       }
     }
@@ -138,12 +320,13 @@ const PD = (() => {
         report.capped.push(`${r.name} (${r.quantity})`);
         r.quantity = MAX_QTY;
       }
-      if (settings.priceSource !== 'none' && r.price == null) report.noPrice.push(`${r.name} (${r.set} ${r.number}, ${r.finish})`);
+      if (priceSource !== 'none' && r.price == null) report.noPrice.push(`${r.name} (${r.set} ${r.number}, ${r.finish})`);
+      if (r.defaultPrinting) report.defaultPrinting.push(`${r.name} (${r.set} ${r.number})`);
     }
 
     const copies = list.reduce((n, r) => n + r.quantity, 0);
     const value = list.reduce((n, r) => n + (r.price || 0) * r.quantity, 0);
-    return { rows: list, settings, report, copies, value };
+    return { rows: list, settings, priceSource, report, copies, value };
   };
 
   const quote = (v) => {
@@ -177,8 +360,11 @@ const PD = (() => {
   const notes = (r) => {
     const out = [];
     const few = (list) => `${list.slice(0, 4).join('; ')}${list.length > 4 ? '…' : ''}`;
+    if (r.priceFallback) out.push(r.priceFallback);
     if (r.proxies) out.push(`${plural(r.proxies, 'proxy', 'proxies')} left out`);
+    if (r.notOwned) out.push(`${plural(r.notOwned, 'card')} marked Not Owned or Borrowed left out`);
     if (r.noPrice.length) out.push(`No price for ${plural(r.noPrice.length, 'printing')}; Mana Pool will skip ${r.noPrice.length === 1 ? 'it' : 'them'}, so list by hand: ${few(r.noPrice)}`);
+    if (r.defaultPrinting?.length) out.push(`No printing picked for ${plural(r.defaultPrinting.length, 'card')}, so ${r.defaultPrinting.length === 1 ? 'it uses' : 'they use'} the site’s default; check ${r.defaultPrinting.length === 1 ? 'it' : 'them'}: ${few(r.defaultPrinting)}`);
     if (r.noId.length) out.push(`Skipped ${plural(r.noId.length, 'card')} with no Scryfall ID: ${few(r.noId)}`);
     if (r.capped.length) out.push(`Capped at 99 copies: ${r.capped.join('; ')}`);
     return out;
@@ -189,13 +375,19 @@ const PD = (() => {
       priceSource === 'none' ? '' : ` · ${value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })} listed`
     }`;
 
-  const fetchDeck = async (id) => {
-    const res = await fetch(`https://api2.moxfield.com/v3/decks/all/${encodeURIComponent(id)}`);
+  const subtitle = (site) => (SITES[site] ? `${SITES[site].name} ${SITES[site].kind} → Mana Pool CSV` : 'Deck → Mana Pool CSV');
+
+  const priceHint = (site) =>
+    `Prices come from ${SITES[site] ? `${SITES[site].name}'s` : 'the deck site’s'} copy of each price and become your listing price on import.`;
+
+  const fetchDeck = async ({ site, id }) => {
+    const s = SITES[site];
+    const res = await fetch(s.api(id), { headers: { Accept: 'application/json' } });
     if (res.status === 404 || res.status === 403 || res.status === 401) {
-      throw new Error('Moxfield wouldn’t share this deck. Private decks aren’t supported yet; set it to Unlisted or Public and try again.');
+      throw new Error(`${s.name} wouldn’t share this ${s.kind}. Private ${s.kind}s aren’t supported yet; make it Unlisted or Public and try again.`);
     }
-    if (!res.ok) throw new Error(`Moxfield answered ${res.status}. Reload the page and try again.`);
-    return res.json();
+    if (!res.ok) throw new Error(`${s.name} answered ${res.status}. Reload the page and try again.`);
+    return { ...s.normalize(await res.json()), site };
   };
 
   const download = (text, name) => {
@@ -210,7 +402,10 @@ const PD = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
 
-  return { BOARDS, DEFAULT_SETTINGS, CONDITION_GRADE, cleanSettings, load, save, deckIdFrom, build, toCsv, fileName, notes, stats, fetchDeck, download };
+  return {
+    BOARDS, SITES, DEFAULT_SETTINGS, CONDITION_GRADE,
+    cleanSettings, load, save, siteOf, deckFrom, boardsFor, build, toCsv, fileName, notes, stats, subtitle, priceHint, fetchDeck, download,
+  };
 })();
 
 if (!window.__poolDeckUserscript) {
@@ -245,6 +440,7 @@ if (!window.__poolDeckUserscript) {
     :host {
       --bg: #f4f6f9; --card: #ffffff; --ink: #1f2733; --muted: #5b6577; --line: #dde2ea;
       --accent: #1d4ed8; --accent-soft: #e8eefc; --warn: #c2410c; --tile: #0369a1;
+      --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235b6577' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
       all: initial;
       position: fixed; top: 64px; right: 16px; z-index: 2147483000;
       display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
@@ -253,7 +449,8 @@ if (!window.__poolDeckUserscript) {
     }
     @media (prefers-color-scheme: dark) {
       :host { --bg: #12161d; --card: #1b212b; --ink: #e8ecf2; --muted: #9aa5b7; --line: #2c3442;
-        --accent: #8fb0ff; --accent-soft: #24304a; --warn: #fb923c; }
+        --accent: #8fb0ff; --accent-soft: #24304a; --warn: #fb923c;
+        --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239aa5b7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
     }
     :host([hidden]) { display: none !important; }
     * { box-sizing: border-box; }
@@ -285,6 +482,8 @@ if (!window.__poolDeckUserscript) {
     .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
     select, input[type="number"] { padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px;
       background: var(--bg); color: var(--ink); font: inherit; font-size: 12.5px; }
+    select { appearance: none; padding-right: 26px; background-image: var(--caret); background-position: right 9px center;
+      background-size: 10px 6px; background-repeat: no-repeat; cursor: pointer; }
     .pct { display: flex; align-items: center; gap: 4px; }
     .pct input { width: 64px; text-align: right; }
     .primary { padding: 9px 12px; border: 1px solid var(--accent); border-radius: 7px; background: var(--accent);
@@ -303,7 +502,7 @@ if (!window.__poolDeckUserscript) {
     <section class="panel" id="panel" role="dialog" aria-labelledby="pd-title" hidden>
       <header class="head">
         <h1 id="pd-title">Pool Deck</h1>
-        <p class="sub">Moxfield deck → Mana Pool CSV</p>
+        <p class="sub" id="sub"></p>
         <button type="button" class="x" id="close" aria-label="Close Pool Deck">×</button>
       </header>
       <section class="card" aria-live="polite">
@@ -334,17 +533,18 @@ if (!window.__poolDeckUserscript) {
         <label class="field" id="pct-field"><span>Percent of that price</span>
           <span class="pct"><input id="pricePct" type="number" min="1" max="500" step="1" inputmode="numeric" /> %</span>
         </label>
-        <p class="hint">Prices come from Moxfield's copy of each price and become your listing price on import.</p>
+        <p class="hint" id="price-hint"></p>
       </section>
       <button type="button" class="primary" id="export" disabled>Download CSV</button>
       <p class="status" id="status" role="status" aria-live="polite"></p>
-      <p class="fine">Unofficial. Not affiliated with Moxfield or Mana Pool. Double-check your inventory after importing.</p>
+      <p class="fine">Unofficial. Not affiliated with Mana Pool or any deck site. Double-check your inventory after importing.</p>
     </section>
   `;
 
   const start = async () => {
     let settings = await readSettings();
-    let deckId = null;
+    const site = PD.siteOf(location.href);
+    let deckRef = null;
     let deck = null;
     let error = null;
     let loadSeq = 0;
@@ -356,9 +556,11 @@ if (!window.__poolDeckUserscript) {
     root.innerHTML = `<style>${CSS}</style>${HTML}`;
     document.body.append(host);
     const $ = (id) => root.getElementById(id);
+    $('sub').textContent = PD.subtitle(site);
+    $('price-hint').textContent = PD.priceHint(site);
 
     $('boards').replaceChildren(
-      ...PD.BOARDS.map((b) => {
+      ...PD.boardsFor(site).map((b) => {
         const label = document.createElement('label');
         label.className = 'check';
         const input = document.createElement('input');
@@ -401,19 +603,19 @@ if (!window.__poolDeckUserscript) {
       }
       const result = PD.build(deck, settings);
       $('deck-name').textContent = deck.name || 'Untitled deck';
-      $('deck-stats').textContent = PD.stats(result.copies, result.rows.length, result.value, settings.priceSource);
+      $('deck-stats').textContent = PD.stats(result.copies, result.rows.length, result.value, result.priceSource);
       $('deck-notes').replaceChildren(...PD.notes(result.report).map(note));
       $('export').disabled = result.rows.length === 0;
     };
 
     const loadDeck = async () => {
       const seq = ++loadSeq;
-      const id = deckId;
+      const ref = deckRef;
       deck = null;
       error = null;
       renderDeck();
       try {
-        const data = await PD.fetchDeck(id);
+        const data = await PD.fetchDeck(ref);
         if (seq !== loadSeq) return;
         deck = data;
       } catch (err) {
@@ -471,11 +673,11 @@ if (!window.__poolDeckUserscript) {
     });
 
     const onRoute = () => {
-      const id = PD.deckIdFrom(location.href);
-      if (id === deckId) return;
-      deckId = id;
-      host.hidden = !id;
-      if (!id) setOpen(false);
+      const ref = PD.deckFrom(location.href);
+      if (ref?.id === deckRef?.id) return;
+      deckRef = ref;
+      host.hidden = !ref;
+      if (!ref) setOpen(false);
       else if (isOpen()) loadDeck();
     };
 

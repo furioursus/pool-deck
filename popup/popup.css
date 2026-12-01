@@ -7,6 +7,7 @@
   --accent: #1d4ed8;
   --accent-soft: #e8eefc;
   --warn: #c2410c;
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235b6577' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   color-scheme: light dark;
 }
 
@@ -20,6 +21,7 @@
     --accent: #8fb0ff;
     --accent-soft: #24304a;
     --warn: #fb923c;
+    --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239aa5b7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 }
 
@@ -374,6 +376,16 @@ input:focus-visible,
   color: var(--ink);
   font: inherit;
   font-size: 12.5px;
+}
+
+.field select {
+  appearance: none;
+  padding-right: 26px;
+  background-image: var(--caret);
+  background-position: right 9px center;
+  background-size: 10px 6px;
+  background-repeat: no-repeat;
+  cursor: pointer;
 }
 
 .pct {

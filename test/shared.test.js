@@ -32,11 +32,72 @@ test('caps at 99, applies percent, maps condition, quotes names', () => {
   assert.equal(PD.toCsv(r), 'Name,Set code,Collector number,Foil,Quantity,Scryfall ID,Condition,Language,Purchase price\n"Say ""Hi"", All",TST,1,normal,99,aaaaaaaa-0000-0000-0000-000000000001,near_mint,en,1.80\n');
 });
 
-test('reads deck IDs only from Moxfield deck URLs', () => {
-  assert.equal(PD.deckIdFrom('https://moxfield.com/decks/3cp-Hq7mokC0ZINY7jgVQw'), '3cp-Hq7mokC0ZINY7jgVQw');
-  assert.equal(PD.deckIdFrom('https://www.moxfield.com/decks/3cp-Hq7mokC0ZINY7jgVQw/primer'), '3cp-Hq7mokC0ZINY7jgVQw');
-  assert.equal(PD.deckIdFrom('https://moxfield.com/decks/public'), null);
-  assert.equal(PD.deckIdFrom('https://evil.com/decks/3cp-Hq7mokC0ZINY7jgVQw'), null);
+test('reads deck IDs only from supported deck and cube URLs', () => {
+  const ids = (u) => PD.deckFrom(u) && `${PD.deckFrom(u).site}:${PD.deckFrom(u).id}`;
+  assert.equal(ids('https://moxfield.com/decks/3cp-Hq7mokC0ZINY7jgVQw'), 'moxfield:3cp-Hq7mokC0ZINY7jgVQw');
+  assert.equal(ids('https://www.moxfield.com/decks/3cp-Hq7mokC0ZINY7jgVQw/primer'), 'moxfield:3cp-Hq7mokC0ZINY7jgVQw');
+  assert.equal(ids('https://archidekt.com/decks/28879545/aang_crossroads'), 'archidekt:28879545');
+  assert.equal(ids('https://deckstats.net/decks/4428800-Demons-Agro-Combo'), 'deckstats:4428800');
+  assert.equal(ids('https://deckstats.net/decks/12345/678901-old-style/'), 'deckstats:678901');
+  assert.equal(ids('https://cubecobra.com/cube/list/regular'), 'cubecobra:regular');
+  assert.equal(PD.deckFrom('https://moxfield.com/decks/public'), null);
+  assert.equal(PD.deckFrom('https://deckstats.net/decks/search/'), null);
+  assert.equal(PD.deckFrom('https://cubecobra.com/cube/api/cubeJSON/regular'), null);
+  assert.equal(PD.deckFrom('https://evil.com/decks/3cp-Hq7mokC0ZINY7jgVQw'), null);
+});
+
+const archiCard = (name, over = {}) => ({
+  uid: `arch-${name}`, collectorNumber: '1', edition: { editioncode: 'tst' }, options: ['Normal', 'Foil'],
+  oracleCard: { name, layout: 'normal' }, prices: { mp: 1, mpfoil: 3, tcg: 2, tcgfoil: 4 }, ...over,
+});
+
+test('maps Archidekt categories to boards and prices etched-only printings', () => {
+  const deck = { ...PD.SITES.archidekt.normalize({
+    name: 'Arch',
+    categories: [{ name: 'Commander', isPremier: true, includedInDeck: true }, { name: 'Ramp', isPremier: false, includedInDeck: true }, { name: 'Wishlist', isPremier: false, includedInDeck: false }],
+    cards: [
+      { quantity: 1, modifier: 'Foil', categories: ['Commander'], card: archiCard('Boss') },
+      { quantity: 2, modifier: 'Normal', categories: ['Ramp'], card: archiCard('Rock') },
+      { quantity: 1, modifier: 'Etched', categories: [], card: archiCard('Shiny', { options: ['Etched'] }) },
+      { quantity: 1, modifier: 'Etched', categories: [], card: archiCard('Both', { options: ['Normal', 'Foil', 'Etched'] }) },
+      { quantity: 1, modifier: 'Normal', categories: ['Wishlist'], card: archiCard('Someday') },
+      { quantity: 1, modifier: 'Normal', categories: [], card: archiCard('Treasure', { oracleCard: { name: 'Treasure', layout: 'token' } }) },
+    ],
+  }), site: 'archidekt' };
+  const r = PD.build(deck, {});
+  assert.deepEqual(r.rows.map((x) => [x.name, x.finish, x.quantity, x.price]), [['Boss', 'foil', 1, 3], ['Both', 'etched', 1, null], ['Rock', 'nonfoil', 2, 1], ['Shiny', 'etched', 1, 3]]);
+  assert.equal(PD.build(deck, { boards: ['maybeboard'] }).rows[0].name, 'Someday');
+});
+
+test('reads Deckstats zones, skips approximate prices and flags default printings', () => {
+  const entry = (name, over = {}) => ({
+    name, amount: 1, zone: 'main', is_foil: false, set_id: 7, printing: { set_abbr: 'TST', collector_number: '9', scryfall_id: `ds-${name}` },
+    price_finishes: { nonfoil: { prices: { usd: 2 }, price_matches: { usd: { approximate: false } } }, foil: { prices: { usd: 5 }, price_matches: { usd: { approximate: true } } } },
+    ...over,
+  });
+  const deck = { ...PD.SITES.deckstats.normalize({
+    deck: { name: 'DS' },
+    entries: [entry('Leader', { zone: 'commander', is_commander: true }), entry('Plain'), entry('Glossy', { is_foil: true }), entry('Unpicked', { set_id: 0 }), entry('Goblin', { zone: 'tokens' })],
+  }), site: 'deckstats' };
+  const r = PD.build(deck, { priceSource: 'mp' });
+  assert.equal(r.priceSource, 'tcg');
+  assert.deepEqual(r.rows.map((x) => [x.name, x.price]), [['Glossy', null], ['Leader', 2], ['Plain', 2], ['Unpicked', 2]]);
+  const out = PD.notes(r.report);
+  assert.equal(out[0], 'Deckstats has no Mana Pool prices, so prices use TCGplayer market');
+  assert.ok(out.some((n) => n.startsWith('No printing picked for 1 card, so it uses the site’s default; check it: Unpicked (TST 9)')));
+});
+
+test('reads Cube Cobra finishes and leaves out cards the owner lacks', () => {
+  const c = (name, over = {}) => ({ cardID: `cc-${name}`, status: 'Owned', finish: 'Non-foil', details: { name, set: 'tst', collector_number: '3', language: 'en', prices: { mp: 1, usd: 2, usd_foil: 6 } }, ...over });
+  const deck = { ...PD.SITES.cubecobra.normalize({
+    name: 'Cube',
+    cards: { mainboard: [c('Bolt'), c('Bolt'), c('Glow', { finish: 'Foil' }), c('Fake', { status: 'Proxied' }), c('Gone', { status: 'Not Owned' }), c('Lent', { status: 'Borrowed' })], maybeboard: [] },
+  }), site: 'cubecobra' };
+  const r = PD.build(deck, {});
+  assert.deepEqual(r.rows.map((x) => [x.name, x.finish, x.quantity, x.price]), [['Bolt', 'nonfoil', 2, 1], ['Glow', 'foil', 1, null]]);
+  assert.equal(r.report.proxies, 1);
+  assert.equal(r.report.notOwned, 2);
+  assert.equal(PD.build(deck, { priceSource: 'tcg' }).rows[1].price, 6);
 });
 
 test('lists every report problem in plain words', () => {
@@ -79,4 +140,11 @@ test('the Firefox package declares its ID and no data collection', () => {
   assert.equal(gecko.id, 'pool-deck@furioursus.dev');
   assert.deepEqual(gecko.data_collection_permissions, { required: ['none'] });
   assert.ok(Number.parseFloat(gecko.strict_min_version) >= 140, 'data_collection_permissions needs Firefox 140+');
+});
+
+test('new sites add no install warnings or required hosts', () => {
+  const m = JSON.parse(require('node:fs').readFileSync('manifest.json', 'utf8'));
+  assert.deepEqual(m.host_permissions, ['https://moxfield.com/*']);
+  assert.deepEqual(m.content_scripts.flatMap((c) => c.matches), ['https://moxfield.com/*']);
+  for (const p of m.permissions) assert.ok(['storage', 'activeTab', 'scripting'].includes(p), `${p} would add an install warning`);
 });

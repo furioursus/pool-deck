@@ -1,13 +1,15 @@
 (async () => {
   'use strict';
   const $ = (id) => document.getElementById(id);
+  const NO_DECK = 'Open a deck on Moxfield, Archidekt or Deckstats, or a cube on Cube Cobra, then click the extension again.';
   let settings = await PD.load();
   let tabId = null;
+  let site = null;
   let previewSeq = 0;
 
   const renderBoards = () => {
     $('boards').replaceChildren(
-      ...PD.BOARDS.map((b) => {
+      ...PD.boardsFor(site).map((b) => {
         const label = document.createElement('label');
         label.className = 'check';
         const input = document.createElement('input');
@@ -50,20 +52,30 @@
       return;
     }
     $('h-deck').textContent = res.deckName;
-    $('deck-stats').textContent = PD.stats(res.copies, res.printings, res.value, res.settings.priceSource);
+    $('deck-stats').textContent = PD.stats(res.copies, res.printings, res.value, res.priceSource);
     $('deck-notes').replaceChildren(...PD.notes(res.report).map(note));
     $('export').disabled = res.printings === 0;
   };
 
-  const send = (type) =>
+  const message = (type) =>
     new Promise((resolve) => {
-      if (tabId == null) return resolve({ ok: false, error: 'Open a deck on moxfield.com, then click the extension again.' });
-      chrome.tabs.sendMessage(tabId, { type, settings }, (res) => {
-        if (chrome.runtime.lastError || !res) {
-          resolve({ ok: false, error: 'Reload the Moxfield tab, then click the extension again.' });
-        } else resolve(res);
-      });
+      chrome.tabs.sendMessage(tabId, { type, settings }, (res) => resolve(chrome.runtime.lastError ? null : res));
     });
+
+  const connect = async () => {
+    if (await message('pd:ping')) return true;
+    try {
+      await chrome.scripting.executeScript({ target: { tabId }, files: ['shared.js', 'content.js'] });
+    } catch {
+      return false;
+    }
+    return Boolean(await message('pd:ping'));
+  };
+
+  const send = async (type) => {
+    if (tabId == null) return { ok: false, error: NO_DECK };
+    return (await message(type)) || { ok: false, error: 'Reload the page, then click the extension again.' };
+  };
 
   const preview = async () => {
     const seq = ++previewSeq;
@@ -93,14 +105,19 @@
       : res.error;
   });
 
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const ref = tab && PD.deckFrom(tab.url || '');
+  site = ref?.site || null;
+  $('sub').textContent = PD.subtitle(site);
+  $('price-hint').textContent = PD.priceHint(site);
   renderBoards();
   renderControls();
 
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab && PD.deckIdFrom(tab.url || '')) {
-    tabId = tab.id;
-    preview();
+  if (!ref) {
+    renderDeck({ ok: false, error: NO_DECK });
   } else {
-    renderDeck({ ok: false, error: 'Open a deck on moxfield.com, then click the extension again.' });
+    tabId = tab.id;
+    if (await connect()) preview();
+    else renderDeck({ ok: false, error: 'Pool Deck couldn’t reach this page. Reload it, then click the extension again.' });
   }
 })();

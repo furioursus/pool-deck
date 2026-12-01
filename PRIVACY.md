@@ -1,12 +1,12 @@
 # Privacy Policy for Pool Deck
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 Pool Deck does not collect, sell, or share any personal data. It has no analytics, no tracking, and no server of its own.
 
 ## What Pool Deck reads
 
-When you open Pool Deck on a Moxfield deck page, it asks Moxfield for that deck's public card list, the same request the Moxfield page itself makes. It uses the list only to build a CSV file in your browser. The deck data is never sent anywhere else and isn't kept after you close the popup.
+When you open Pool Deck on a deck page on Moxfield, Archidekt or Deckstats, or a cube page on Cube Cobra, it asks that site for the deck's card list, the same request the site's own page makes. On Archidekt, Deckstats and Cube Cobra it reads the page only when you click its toolbar button, and only that tab. It uses the list only to build a CSV file in your browser. The deck data is never sent anywhere else and isn't kept after you close the popup.
 
 ## What Pool Deck saves
 
@@ -24,7 +24,7 @@ The CSV file is created in your browser and saved to your computer. Pool Deck ne
 
 ## Third-party services
 
-Pool Deck only talks to Moxfield, to read the deck you have open. Moxfield's own [privacy policy](https://moxfield.com/help/privacy) covers your use of moxfield.com. Pool Deck isn't made, endorsed, or supported by Moxfield or Mana Pool.
+Pool Deck only talks to the deck site you have open (Moxfield, Archidekt, Deckstats or Cube Cobra), to read that deck. Each site's own privacy policy covers your use of it. Pool Deck isn't made, endorsed, or supported by any of these sites or by Mana Pool.
 
 ## Deleting your data
 

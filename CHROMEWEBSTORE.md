@@ -12,43 +12,46 @@ Everything the Chrome Web Store developer dashboard asks for, ready to paste. It
 
 Pool Deck
 
-**Short Description** (manifest `description`, 84 of 132 characters)
+**Short Description** (manifest `description`, 115 of 132 characters)
 
-Turn a Moxfield deck into a CSV you can import into your Mana Pool seller inventory.
+Turn a Moxfield, Archidekt or Deckstats deck, or a Cube Cobra cube, into a CSV for your Mana Pool seller inventory.
 
 **Detailed Description** (plain text; the store strips markdown)
 
 ```text
-Pool Deck turns any public Moxfield deck into a CSV file you can import straight into your Mana Pool seller inventory.
+Pool Deck turns a public deck from Moxfield, Archidekt or Deckstats, or a cube from Cube Cobra, into a CSV file you can import straight into your Mana Pool seller inventory.
 
 FEATURES
+• Works with Moxfield, Archidekt and Deckstats decks and Cube Cobra cubes
 • Keeps each card's exact printing, finish (normal, foil or etched) and language from the deck
 • Choose which boards to include: commanders, mainboard, sideboard, maybeboard and more
 • Set one condition for the whole file, from Near Mint to Damaged
 • Price each card at Mana Pool's price or TCGplayer market, at any percent you choose, or leave prices blank
 • Shows the copy count, printing count and total listing value before you download
-• Warns you about cards with no price, proxies it left out, and anything it had to skip
+• Warns you about cards with no price, proxies it left out, printings to double-check, and anything it had to skip
 • Remembers your choices for the next deck
 
 HOW TO USE
-1. Open a public or unlisted deck on moxfield.com
+1. Open a public or unlisted deck on Moxfield, Archidekt or Deckstats, or a cube on Cube Cobra
 2. Click the Pool Deck icon in your toolbar
 3. Pick your boards, condition and price, then click Download CSV
 4. Import the file from your Mana Pool seller inventory
 
 GOOD TO KNOW
 • Private decks aren't supported. Set the deck to Unlisted to export it.
-• Prices are a snapshot from Moxfield, so check anything expensive before it goes live.
+• Prices are a snapshot from the deck site, so check anything expensive before it goes live.
+• Deckstats only has TCGplayer prices, and Cube Cobra only has Mana Pool prices for nonfoil cards.
 • Mana Pool skips rows with no price on import. Pool Deck lists those cards so you can add them by hand.
 
 PRIVACY
-Pool Deck doesn't collect, sell or share any data. It reads the deck you have open on Moxfield, builds the file in your browser, and saves only your export choices. No analytics, no tracking, no server.
+Pool Deck doesn't collect, sell or share any data. It reads the deck you have open, builds the file in your browser, and saves only your export choices. No analytics, no tracking, no server.
 
 PERMISSIONS
-• "Read and change your data on moxfield.com": lets Pool Deck read the deck you have open. It doesn't change anything on the page, and it works on no other site.
+• "Read and change your data on moxfield.com": lets Pool Deck read the Moxfield deck you have open. It doesn't change anything on the page.
+• On Archidekt, Deckstats and Cube Cobra, Pool Deck reads the page only when you click its toolbar button, and only that tab.
 • Storage: remembers your export choices.
 
-Pool Deck is an unofficial, fan-made tool. It isn't made, endorsed or supported by Moxfield or Mana Pool.
+Pool Deck is an unofficial, fan-made tool. It isn't made, endorsed or supported by Moxfield, Archidekt, Deckstats, Cube Cobra or Mana Pool.
 
 SUPPORT
 Found a bug or have an idea? Open an issue at https://github.com/furioursus/pool-deck/issues
@@ -58,7 +61,7 @@ Found a bug or have an idea? Open an issue at https://github.com/furioursus/pool
 
 **Single Purpose**
 
-Exports a Moxfield deck list as a CSV file for importing into a Mana Pool seller inventory.
+Exports the deck or cube list open on a deck-building site (Moxfield, Archidekt, Deckstats or Cube Cobra) as a CSV file for importing into a Mana Pool seller inventory.
 
 **Primary Language**
 
@@ -90,9 +93,11 @@ Screenshots use the real popup with sample deck data, and no Moxfield or Mana Po
 | Permission | Type | Justification |
 |------------|------|---------------|
 | `storage` | permissions | Saves the user's export choices (boards to include, card condition, price source and percent, whether to leave out proxies) so the next deck uses the same settings. Nothing else is stored. |
-| `https://moxfield.com/*` | host_permissions | Pool Deck's only job is exporting the Moxfield deck the user has open. Its content script runs on moxfield.com to read that deck's public card list when the user clicks the toolbar button, and the popup needs the tab's address to know which deck is open. It never changes the page and runs on no other site. |
+| `activeTab` | permissions | When the user clicks the toolbar button on an Archidekt, Deckstats or Cube Cobra deck, this gives the popup that one tab's address and lets it read that deck. Access ends when the tab navigates away, and Pool Deck never runs on a tab the user didn't click it on. |
+| `scripting` | permissions | Injects Pool Deck's own packaged scripts (`shared.js`, `content.js`) into the tab `activeTab` granted, so they can read that deck's card list. No remote or generated code is ever injected. |
+| `https://moxfield.com/*` | host_permissions | Pool Deck's main job is exporting the Moxfield deck the user has open. Its content script runs on moxfield.com to read that deck's public card list when the user clicks the toolbar button, and the popup needs the tab's address to know which deck is open. It never changes the page. |
 
-**Remote code:** none. All code ships in the package; the only network request is reading the open deck's card list (JSON) from Moxfield.
+**Remote code:** none. All code ships in the package; the only network request is reading the open deck's card list (JSON) from the site it's on: Moxfield, Archidekt, Deckstats or Cube Cobra.
 
 ## Privacy & Data Use
 
@@ -102,7 +107,7 @@ Screenshots use the real popup with sample deck data, and no Moxfield or Mana Po
 
 The dashboard's data types all stay unchecked. For reviewers:
 
-- **Website content:** the extension reads the open deck's card list from Moxfield to build the CSV locally. Nothing is sent to the developer or any third party, and nothing is kept.
+- **Website content:** the extension reads the open deck's card list from the deck site to build the CSV locally. Nothing is sent to the developer or any third party, and nothing is kept.
 - **Settings sync:** export choices are saved in browser extension storage, which Chrome syncs through the user's Google account when Chrome sync is on. They aren't personal data and aren't sent to the developer.
 
 ### Data Use Certification
@@ -141,12 +146,13 @@ https://github.com/furioursus/pool-deck/blob/main/PRIVACY.md
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
 | 0.1.0 | 2026-11-30 | First release: export a Moxfield deck as a Mana Pool CSV, with board, condition and price choices. | Submitted |
+| 0.2.0 | 2026-12-01 | Adds Archidekt and Deckstats decks and Cube Cobra cubes. New `activeTab` and `scripting` permissions, neither of which shows an install warning. | Not uploaded |
 
 ## Review Notes
 
 ### Known Issues / Limitations
 
-- Private Moxfield decks can't be read; the popup says so and suggests setting the deck to Unlisted.
+- Private decks can't be read; the popup says so and suggests setting the deck to Unlisted.
 - Reviewers testing it need a public Moxfield deck. **Decision:** paste a link to one of christopher's own public decks in the dashboard's test-instructions field, so it can't disappear before review.
 
 ### Rejection History

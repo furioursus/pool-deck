@@ -53,7 +53,7 @@ const CLEAN = { ...SAMPLE, boards: { ...SAMPLE.boards, mainboard: { cards: Objec
 
 const summary = (deck, settings = {}) => {
   const r = PD.build(deck, settings);
-  return { ok: true, deckName: deck.name, printings: r.rows.length, copies: r.copies, value: r.value, report: r.report, settings: r.settings };
+  return { ok: true, deckName: deck.name, printings: r.rows.length, copies: r.copies, value: r.value, priceSource: r.priceSource, report: r.report, settings: r.settings };
 };
 
 const popupPage = (dir, name, res, settings = {}) => {

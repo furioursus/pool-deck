@@ -31,7 +31,7 @@ Everything addons.mozilla.org (AMO) asks for when submitting Pool Deck, ready to
 **Summary** (shown in search results, max 250 characters)
 
 ```text
-Turn a Moxfield deck into a CSV you can import into your Mana Pool seller inventory, with your choice of boards, card condition and price.
+Turn a Moxfield, Archidekt or Deckstats deck, or a Cube Cobra cube, into a CSV you can import into your Mana Pool seller inventory, with your choice of boards, card condition and price.
 ```
 
 **Description:** paste the block under "Detailed Description" in [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md). It reads the same in Firefox. AMO's install prompt words the permission as "Access your data for moxfield.com", so if you want an exact match, change the PERMISSIONS line to say that.
@@ -49,7 +49,7 @@ Turn a Moxfield deck into a CSV you can import into your Mana Pool seller invent
 **Notes to reviewer**
 
 ```text
-No build step: the uploaded files are the source as written. To test, open a public Moxfield deck (for example [Decision: link to one of christopher's public decks]), click the Pool Deck toolbar button, and click Download CSV. The extension only runs on moxfield.com, reads the open deck's public card list, and saves a CSV file locally. It sends no data anywhere.
+No build step: the uploaded files are the source as written. To test, open a public Moxfield deck (for example [Decision: link to one of christopher's public decks]), click the Pool Deck toolbar button, and click Download CSV. It also works on Archidekt and Deckstats decks and Cube Cobra cubes, where it reads the page only after the toolbar button is clicked (activeTab). It reads the open deck's public card list and saves a CSV file locally. It sends no data anywhere.
 ```
 
 **Screenshots:** reuse `store-assets/screenshot-1-popup.png`, `screenshot-2-csv.png` and `screenshot-3-warnings.png`. AMO accepts the 1280×800 size.
@@ -61,8 +61,10 @@ No build step: the uploaded files are the source as written. To test, open a pub
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
 | 0.1.0 | 2026-11-30 | First release: export a Moxfield deck as a Mana Pool CSV, with board, condition and price choices. | Submitted |
+| 0.2.0 | 2026-12-01 | Adds Archidekt and Deckstats decks and Cube Cobra cubes, through `activeTab` and `scripting`. | Not uploaded |
 
 ## Review Notes
 
 - Firefox treats the deck request like a request from the Moxfield page itself (since Firefox 101), the same as Chrome, so access to `moxfield.com` alone should be enough. Confirm this in Firefox before submitting.
 - Firefox may ask the user to allow access to moxfield.com after install. The README covers that.
+- The other sites need no host permission: clicking the toolbar button grants `activeTab` for that tab, in Firefox as in Chrome.
