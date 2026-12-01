@@ -30,6 +30,8 @@ The CSV uses the ManaBox format that Mana Pool imports: name, set code, collecto
 
 Bump `version` in `manifest.json` for each release. The userscript takes its version from there, which is how Tampermonkey notices an update, and both stores reject an upload whose version isn't higher than the last.
 
+Tag each release `v<version>` (annotated) and publish a GitHub release for it with both store ZIPs from `dist/` attached, for people who install by hand.
+
 ## Store listings
 
 - [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md) and [FIREFOXADDONS.md](FIREFOXADDONS.md) hold everything the Chrome Web Store and addons.mozilla.org ask for: listing copy, permission justifications, privacy answers and version history. Update them in the same change as anything they describe.

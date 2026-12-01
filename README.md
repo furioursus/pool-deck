@@ -2,12 +2,21 @@
 
 A free add-on for Chrome and Firefox that turns a Moxfield deck into a file you can import straight into your Mana Pool seller inventory. It also works with Tampermonkey or Violentmonkey.
 
+## Get it from a store
+
+- **Chrome, Edge, or Brave:** [Chrome Web Store](https://chromewebstore.google.com/detail/obbkfdelfghmbglilmmlhpohlpheonon)
+- **Firefox** (version 140 or later): [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/pool-deck/)
+
+Both stores are still reviewing Pool Deck, so these links may not work yet. Until they do, install it by hand with the steps below.
+
 ## Download
+
+To install by hand, you need the files first.
 
 1. On this page, click the green **Code** button, then **Download ZIP**.
 2. Unzip it somewhere you'll keep it, like your Documents folder. Don't delete the folder afterward, or the add-on stops working.
 
-## Install
+## Install by hand
 
 **Chrome, Edge, or Brave**
 

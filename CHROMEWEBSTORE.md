@@ -1,8 +1,10 @@
 # Chrome Web Store Listing — Pool Deck
 
-> Last Updated: 2026-11-30
+> Last Updated: 2026-12-01
 
 Everything the Chrome Web Store developer dashboard asks for, ready to paste. Items marked **Decision** are christopher's to fill in before submitting.
+
+**Listing URL:** https://chromewebstore.google.com/detail/obbkfdelfghmbglilmmlhpohlpheonon (extension ID `obbkfdelfghmbglilmmlhpohlpheonon`). It goes live once review passes.
 
 ## Store Listing
 

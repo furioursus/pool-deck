@@ -1,8 +1,10 @@
 # Firefox Add-ons Listing — Pool Deck
 
-> Last Updated: 2026-11-30
+> Last Updated: 2026-12-01
 
 Everything addons.mozilla.org (AMO) asks for when submitting Pool Deck, ready to paste. Listing copy is shared with [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md) wherever the two stores ask the same thing. Items marked **Decision** are christopher's.
+
+**Listing URL:** https://addons.mozilla.org/firefox/addon/pool-deck/. It goes live once review passes.
 
 ## Package
 
@@ -58,7 +60,7 @@ No build step: the uploaded files are the source as written. To test, open a pub
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 0.1.0 | 2026-11-30 | First release: export a Moxfield deck as a Mana Pool CSV, with board, condition and price choices. | Draft |
+| 0.1.0 | 2026-11-30 | First release: export a Moxfield deck as a Mana Pool CSV, with board, condition and price choices. | Submitted |
 
 ## Review Notes
 
