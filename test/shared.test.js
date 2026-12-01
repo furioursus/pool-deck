@@ -38,3 +38,15 @@ test('reads deck IDs only from Moxfield deck URLs', () => {
   assert.equal(PD.deckIdFrom('https://moxfield.com/decks/public'), null);
   assert.equal(PD.deckIdFrom('https://evil.com/decks/3cp-Hq7mokC0ZINY7jgVQw'), null);
 });
+
+test('lists every report problem in plain words', () => {
+  const out = PD.notes({ proxies: 2, noPrice: ['A', 'B', 'C', 'D', 'E'], noId: ['X'], capped: ['Island (120)'] });
+  assert.deepEqual(out, [
+    '2 proxies left out',
+    'No price for 5 printings; Mana Pool will skip them, so list by hand: A; B; C; D…',
+    'Skipped 1 card with no Scryfall ID: X',
+    'Capped at 99 copies: Island (120)',
+  ]);
+  assert.equal(PD.stats(100, 95, 821.61, 'mp'), '100 copies across 95 printings · $821.61 listed');
+  assert.equal(PD.stats(1, 1, 0, 'none'), '1 copy across 1 printing');
+});

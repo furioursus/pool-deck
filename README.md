@@ -39,7 +39,7 @@ The CSV uses the ManaBox format that Mana Pool imports: name, set code, collecto
 - **Printings:** each card keeps the exact printing, finish (normal, foil or etched) and language chosen on Moxfield. The same printing in two boards becomes one row.
 - **Condition:** one condition for the whole file. Mana Pool reads ManaBox's grade names, so Near Mint is written as `mint`, not `near_mint` (Mana Pool reads `near_mint` as Lightly Played).
 - **Price:** Mana Pool's price or TCGplayer market, as Moxfield shows them, times the percent you set, rounded to the cent. This becomes your listing price.
-- **Missing prices:** a printing with no price for its finish (often etched cards and 30th Anniversary Edition) gets a blank price, and the popup lists them.
+- **Missing prices:** a printing with no price for its finish (often etched cards and 30th Anniversary Edition) gets a blank price. Mana Pool skips blank-price rows on import, so the popup lists them for you to add by hand.
 - **Left out:** maybeboard (unless you tick it), tokens, cards marked as proxies (unless you untick that), and cards Moxfield has no Scryfall ID for.
 - **Quantity:** at most 99 per printing; the popup says when a row was capped.
 

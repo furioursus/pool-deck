@@ -5,9 +5,6 @@
   let tabId = null;
   let previewSeq = 0;
 
-  const money = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-  const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
-
   const renderBoards = () => {
     $('boards').replaceChildren(
       ...PD.BOARDS.map((b) => {
@@ -45,7 +42,6 @@
   };
 
   const renderDeck = (res) => {
-    const notes = [];
     if (!res.ok) {
       $('h-deck').textContent = 'No deck here';
       $('deck-stats').textContent = res.error;
@@ -54,14 +50,8 @@
       return;
     }
     $('h-deck').textContent = res.deckName;
-    const value = res.settings.priceSource === 'none' ? '' : ` · ${money(res.value)} listed`;
-    $('deck-stats').textContent = `${plural(res.copies, 'copy', 'copies')} across ${plural(res.printings, 'printing')}${value}`;
-    const r = res.report;
-    if (r.proxies) notes.push(`${plural(r.proxies, 'proxy', 'proxies')} left out`);
-    if (r.noPrice.length) notes.push(`No price for ${plural(r.noPrice.length, 'printing')}, left blank: ${r.noPrice.slice(0, 4).join('; ')}${r.noPrice.length > 4 ? '…' : ''}`);
-    if (r.noId.length) notes.push(`Skipped ${plural(r.noId.length, 'card')} with no Scryfall ID: ${r.noId.slice(0, 4).join('; ')}`);
-    if (r.capped.length) notes.push(`Capped at 99 copies: ${r.capped.join('; ')}`);
-    $('deck-notes').replaceChildren(...notes.map(note));
+    $('deck-stats').textContent = PD.stats(res.copies, res.printings, res.value, res.settings.priceSource);
+    $('deck-notes').replaceChildren(...PD.notes(res.report).map(note));
     $('export').disabled = res.printings === 0;
   };
 

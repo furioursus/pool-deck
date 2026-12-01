@@ -147,7 +147,24 @@ const PD = (() => {
     return `${slug}-manapool.csv`;
   };
 
-  return { BOARDS, DEFAULT_SETTINGS, CONDITION_GRADE, cleanSettings, load, save, deckIdFrom, build, toCsv, fileName };
+  const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+  const notes = (r) => {
+    const out = [];
+    const few = (list) => `${list.slice(0, 4).join('; ')}${list.length > 4 ? '…' : ''}`;
+    if (r.proxies) out.push(`${plural(r.proxies, 'proxy', 'proxies')} left out`);
+    if (r.noPrice.length) out.push(`No price for ${plural(r.noPrice.length, 'printing')}; Mana Pool will skip ${r.noPrice.length === 1 ? 'it' : 'them'}, so list by hand: ${few(r.noPrice)}`);
+    if (r.noId.length) out.push(`Skipped ${plural(r.noId.length, 'card')} with no Scryfall ID: ${few(r.noId)}`);
+    if (r.capped.length) out.push(`Capped at 99 copies: ${r.capped.join('; ')}`);
+    return out;
+  };
+
+  const stats = (copies, printings, value, priceSource) =>
+    `${plural(copies, 'copy', 'copies')} across ${plural(printings, 'printing')}${
+      priceSource === 'none' ? '' : ` · ${value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })} listed`
+    }`;
+
+  return { BOARDS, DEFAULT_SETTINGS, CONDITION_GRADE, cleanSettings, load, save, deckIdFrom, build, toCsv, fileName, notes, stats };
 })();
 
 if (typeof module !== 'undefined') module.exports = PD;
