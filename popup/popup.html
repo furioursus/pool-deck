@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pool Deck</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="head">
+        <h1>Pool Deck</h1>
+        <p class="sub">Moxfield deck → Mana Pool CSV</p>
+      </header>
+
+      <section class="card deck" aria-labelledby="h-deck" aria-live="polite">
+        <h2 id="h-deck" class="deck-name">Looking for a deck…</h2>
+        <p class="hint" id="deck-stats"></p>
+        <ul class="notes" id="deck-notes"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="h-boards">
+        <h2 id="h-boards">Boards to include</h2>
+        <div class="boards" id="boards"></div>
+        <label class="check"><input type="checkbox" id="skipProxies" /> <span>Leave out cards marked as proxies</span></label>
+      </section>
+
+      <section class="card" aria-labelledby="h-listing">
+        <h2 id="h-listing">Listing</h2>
+        <label class="field">
+          <span>Condition</span>
+          <select id="condition">
+            <option value="NM">Near Mint</option>
+            <option value="LP">Lightly Played</option>
+            <option value="MP">Moderately Played</option>
+            <option value="HP">Heavily Played</option>
+            <option value="DMG">Damaged</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Price</span>
+          <select id="priceSource">
+            <option value="mp">Mana Pool price</option>
+            <option value="tcg">TCGplayer market</option>
+            <option value="none">Leave blank</option>
+          </select>
+        </label>
+        <label class="field" id="pct-field">
+          <span>Percent of that price</span>
+          <span class="pct"><input id="pricePct" type="number" min="1" max="500" step="1" inputmode="numeric" /> %</span>
+        </label>
+        <p class="hint">Prices come from Moxfield's copy of each price and become your listing price on import.</p>
+      </section>
+
+      <button type="button" class="primary" id="export" disabled>Download CSV</button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+
+      <footer class="foot">
+        <p class="fine">Unofficial. Not affiliated with Moxfield or Mana Pool. Double-check your inventory after importing.</p>
+      </footer>
+    </main>
+    <script src="../shared.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

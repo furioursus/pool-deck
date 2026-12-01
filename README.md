@@ -1,0 +1,61 @@
+# Pool Deck
+
+A free browser extension for Chrome and Firefox that turns a Moxfield deck into a CSV you can import into your Mana Pool seller inventory.
+
+## Download
+
+1. On this repo's page, click the green **Code** button, then **Download ZIP**.
+2. Unzip it somewhere you'll keep it, like your Documents folder. The browser loads the extension from that folder, so don't delete it.
+
+## Install
+
+**Chrome, Edge, or Brave**
+
+1. Go to `chrome://extensions` and turn on **Developer mode** (top right).
+2. Click **Load unpacked** and choose the unzipped folder.
+3. Click the puzzle-piece icon in the toolbar and pin **Pool Deck**.
+
+**Firefox**
+
+1. Go to `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…** and choose the `manifest.json` file inside the folder.
+3. If nothing happens on moxfield.com, open the extensions menu, click the add-on's gear icon, and allow it on moxfield.com.
+
+Firefox removes temporary add-ons when it restarts, so you'll need to load it again each time.
+
+## Make a CSV
+
+1. Open a deck on Moxfield. It must be Public or Unlisted.
+2. Click the **Pool Deck** icon. It shows the deck's copies, printings and total listing value.
+3. Pick the boards, condition and price, then click **Download CSV**.
+4. Import the file from your Mana Pool seller inventory.
+
+Your choices are saved, so the next deck uses the same settings.
+
+## What goes in the file
+
+The CSV uses the ManaBox format that Mana Pool imports: name, set code, collector number, finish, quantity, Scryfall ID, condition, language and price.
+
+- **Printings:** each card keeps the exact printing, finish (normal, foil or etched) and language chosen on Moxfield. The same printing in two boards becomes one row.
+- **Condition:** one condition for the whole file. Mana Pool reads ManaBox's grade names, so Near Mint is written as `mint`, not `near_mint` (Mana Pool reads `near_mint` as Lightly Played).
+- **Price:** Mana Pool's price or TCGplayer market, as Moxfield shows them, times the percent you set, rounded to the cent. This becomes your listing price.
+- **Missing prices:** a printing with no price for its finish (often etched cards and 30th Anniversary Edition) gets a blank price, and the popup lists them.
+- **Left out:** maybeboard (unless you tick it), tokens, cards marked as proxies (unless you untick that), and cards Moxfield has no Scryfall ID for.
+- **Quantity:** at most 99 per printing; the popup says when a row was capped.
+
+## Good to know
+
+- Private decks don't work yet. Set the deck to Unlisted, export, then set it back.
+- Prices are a snapshot from Moxfield, not live Mana Pool prices; check anything expensive before it goes live.
+
+## Disclaimer
+
+This is an unofficial, fan-made tool. It isn't made, endorsed, or supported by Moxfield or Mana Pool, and their names appear here only to say which sites it works with. Please don't contact either of them for help with it.
+
+The extension reads the deck you have open on moxfield.com, the same way the page itself does, and saves a file to your computer. It never logs in, uploads, or changes anything on Moxfield or Mana Pool, and it doesn't collect or send your data anywhere.
+
+You use it at your own risk. It comes as is, with no guarantees, and I'm not responsible for wrong listings, prices, or anything else that happens while it's installed. Either site can change at any time, which may break things, so always check your Mana Pool inventory after an import. If something looks wrong, open an issue on this repo.
+
+## License
+
+Free to use, change, and share under the [MIT License](LICENSE).
