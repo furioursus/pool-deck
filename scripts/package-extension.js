@@ -18,22 +18,28 @@ const FILES = [
   'LICENSE',
 ];
 
+const readManifest = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+
 const chromeManifest = () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const manifest = readManifest();
   delete manifest.browser_specific_settings;
   return manifest;
 };
 
+const firefoxManifest = () => readManifest();
+
 if (require.main === module) {
-  const manifest = chromeManifest();
-  const out = path.join(ROOT, 'dist', `pool-deck-v${manifest.version}.zip`);
+  const firefox = process.argv.includes('--firefox');
+  const manifest = firefox ? firefoxManifest() : chromeManifest();
+  const label = firefox ? 'Firefox' : 'Chrome';
+  const out = path.join(ROOT, 'dist', `pool-deck-${firefox ? 'firefox-' : ''}v${manifest.version}.zip`);
   const missing = FILES.filter((f) => !fs.existsSync(path.join(ROOT, f)));
   if (missing.length) {
     console.error(`Missing files: ${missing.join(', ')}`);
     process.exit(1);
   }
   if (!process.argv.includes('--write')) {
-    console.log(`Dry run: would write ${path.relative(ROOT, out)} with manifest.json (Chrome copy) and:`);
+    console.log(`Dry run: would write ${path.relative(ROOT, out)} with manifest.json (${label} copy) and:`);
     for (const f of FILES) console.log(`  ${f}`);
     console.log('Add --write to build it.');
     process.exit(0);
@@ -47,7 +53,7 @@ if (require.main === module) {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   if (fs.existsSync(out)) fs.unlinkSync(out);
   execFileSync('zip', ['-X', '-q', '-r', out, 'manifest.json', ...FILES], { cwd: stage });
-  console.log(`Wrote ${path.relative(ROOT, out)} (${fs.statSync(out).size.toLocaleString('en-US')} bytes).`);
+  console.log(`Wrote ${path.relative(ROOT, out)} (${label}, ${fs.statSync(out).size.toLocaleString('en-US')} bytes).`);
 }
 
-module.exports = { FILES, chromeManifest };
+module.exports = { FILES, chromeManifest, firefoxManifest };

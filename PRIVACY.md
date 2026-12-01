@@ -13,6 +13,7 @@ When you open Pool Deck on a Moxfield deck page, it asks Moxfield for that deck'
 Pool Deck saves your export choices: which boards to include, the card condition, the price source and percent, and whether to leave out proxies.
 
 - **Chrome extension:** these choices are saved with your browser's built-in extension storage. If you're signed in to Chrome with sync turned on, Chrome syncs them to your other computers through your Google account, like any extension setting.
+- **Firefox add-on:** these choices are saved with Firefox's built-in add-on storage. If you use Firefox Sync with add-ons turned on, Firefox syncs them through your Mozilla account, like any add-on setting.
 - **Userscript:** these choices are saved by your userscript manager (such as Tampermonkey) on your computer.
 
 Pool Deck saves nothing else: no deck lists, no card data, no account details, and no browsing history.

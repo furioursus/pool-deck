@@ -72,3 +72,11 @@ test('the store package includes every file Chrome loads', () => {
   for (const f of new Set(needed)) assert.ok(FILES.includes(f), `${f} is missing from the package`);
   assert.equal(m.browser_specific_settings, undefined);
 });
+
+test('the Firefox package declares its ID and no data collection', () => {
+  const { firefoxManifest } = require('../scripts/package-extension.js');
+  const gecko = firefoxManifest().browser_specific_settings.gecko;
+  assert.equal(gecko.id, 'pool-deck@furioursus.dev');
+  assert.deepEqual(gecko.data_collection_permissions, { required: ['none'] });
+  assert.ok(Number.parseFloat(gecko.strict_min_version) >= 140, 'data_collection_permissions needs Firefox 140+');
+});

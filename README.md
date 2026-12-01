@@ -15,7 +15,7 @@ A free browser extension for Chrome and Firefox that turns a Moxfield deck into 
 2. Click **Load unpacked** and choose the unzipped folder.
 3. Click the puzzle-piece icon in the toolbar and pin **Pool Deck**.
 
-**Firefox**
+**Firefox** (version 140 or later)
 
 1. Go to `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on…** and choose the `manifest.json` file inside the folder.
@@ -71,11 +71,11 @@ You use it at your own risk. It comes as is, with no guarantees, and I'm not res
 - `node --test test/shared.test.js` runs the tests, including ones that fail when `pool-deck.user.js` is out of date or the store package would miss a file Chrome loads.
 - Bump `version` in `manifest.json` for each release; the userscript takes its version from there, which is how Tampermonkey notices an update, and the Chrome Web Store rejects an upload whose version isn't higher than the last.
 
-### Chrome Web Store
+### Store listings
 
-- [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md) holds everything the developer dashboard asks for: listing copy, permission justifications, privacy answers and version history. Update it in the same change as anything it describes.
-- [PRIVACY.md](PRIVACY.md) is the privacy policy the listing links to.
-- `node scripts/package-extension.js --write` builds `dist/pool-deck-v<version>.zip` from an allowlist of the files Chrome runs, with the Firefox-only manifest key removed.
+- [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md) and [FIREFOXADDONS.md](FIREFOXADDONS.md) hold everything the Chrome Web Store and addons.mozilla.org ask for: listing copy, permission justifications, privacy answers and version history. Update them in the same change as anything they describe.
+- [PRIVACY.md](PRIVACY.md) is the privacy policy both listings use.
+- `node scripts/package-extension.js --write` builds `dist/pool-deck-v<version>.zip` for Chrome from an allowlist of the files the browser runs, with the Firefox-only manifest settings removed. Add `--firefox` to build `dist/pool-deck-firefox-v<version>.zip`, which keeps them.
 - `node scripts/store-assets.js --write` renders the screenshots and promo tiles in `store-assets/` from the real popup with sample deck data. Re-run it when the popup changes.
 
 Both scripts only report what they would do unless you add `--write`.
