@@ -164,7 +164,28 @@ const PD = (() => {
       priceSource === 'none' ? '' : ` · ${value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })} listed`
     }`;
 
-  return { BOARDS, DEFAULT_SETTINGS, CONDITION_GRADE, cleanSettings, load, save, deckIdFrom, build, toCsv, fileName, notes, stats };
+  const fetchDeck = async (id) => {
+    const res = await fetch(`https://api2.moxfield.com/v3/decks/all/${encodeURIComponent(id)}`);
+    if (res.status === 404 || res.status === 403 || res.status === 401) {
+      throw new Error('Moxfield wouldn’t share this deck. Private decks aren’t supported yet; set it to Unlisted or Public and try again.');
+    }
+    if (!res.ok) throw new Error(`Moxfield answered ${res.status}. Reload the page and try again.`);
+    return res.json();
+  };
+
+  const download = (text, name) => {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.style.display = 'none';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+
+  return { BOARDS, DEFAULT_SETTINGS, CONDITION_GRADE, cleanSettings, load, save, deckIdFrom, build, toCsv, fileName, notes, stats, fetchDeck, download };
 })();
 
 if (typeof module !== 'undefined') module.exports = PD;

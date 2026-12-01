@@ -50,3 +50,9 @@ test('lists every report problem in plain words', () => {
   assert.equal(PD.stats(100, 95, 821.61, 'mp'), '100 copies across 95 printings · $821.61 listed');
   assert.equal(PD.stats(1, 1, 0, 'none'), '1 copy across 1 printing');
 });
+
+test('the committed userscript matches its sources', () => {
+  const fs = require('node:fs');
+  const { render, OUT } = require('../scripts/build-userscript.js');
+  assert.equal(fs.readFileSync(OUT, 'utf8'), render(), 'Run: node scripts/build-userscript.js --write');
+});

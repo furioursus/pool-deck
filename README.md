@@ -1,6 +1,6 @@
 # Pool Deck
 
-A free browser extension for Chrome and Firefox that turns a Moxfield deck into a CSV you can import into your Mana Pool seller inventory.
+A free browser extension for Chrome and Firefox that turns a Moxfield deck into a CSV you can import into your Mana Pool seller inventory. It also comes as a userscript for Tampermonkey or Violentmonkey.
 
 ## Download
 
@@ -23,14 +23,21 @@ A free browser extension for Chrome and Firefox that turns a Moxfield deck into 
 
 Firefox removes temporary add-ons when it restarts, so you'll need to load it again each time.
 
+**Tampermonkey or Violentmonkey (any browser)**
+
+1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/) if you don't have one.
+2. Open [pool-deck.user.js](https://raw.githubusercontent.com/furioursus/pool-deck/main/pool-deck.user.js) and click **Install**.
+
+The userscript checks this repo for updates on its own. You don't need the ZIP for it.
+
 ## Make a CSV
 
 1. Open a deck on Moxfield. It must be Public or Unlisted.
-2. Click the **Pool Deck** icon. It shows the deck's copies, printings and total listing value.
+2. Click the **Pool Deck** icon in the toolbar, or the **Pool Deck** button at the top right of the page if you use the userscript. It shows the deck's copies, printings and total listing value.
 3. Pick the boards, condition and price, then click **Download CSV**.
 4. Import the file from your Mana Pool seller inventory.
 
-Your choices are saved, so the next deck uses the same settings.
+Your choices are saved, so the next deck uses the same settings. The extension and the userscript keep their settings separately.
 
 ## What goes in the file
 
@@ -39,9 +46,9 @@ The CSV uses the ManaBox format that Mana Pool imports: name, set code, collecto
 - **Printings:** each card keeps the exact printing, finish (normal, foil or etched) and language chosen on Moxfield. The same printing in two boards becomes one row.
 - **Condition:** one condition for the whole file. Mana Pool reads ManaBox's grade names, so Near Mint is written as `mint`, not `near_mint` (Mana Pool reads `near_mint` as Lightly Played).
 - **Price:** Mana Pool's price or TCGplayer market, as Moxfield shows them, times the percent you set, rounded to the cent. This becomes your listing price.
-- **Missing prices:** a printing with no price for its finish (often etched cards and 30th Anniversary Edition) gets a blank price. Mana Pool skips blank-price rows on import, so the popup lists them for you to add by hand.
+- **Missing prices:** a printing with no price for its finish (often etched cards and 30th Anniversary Edition) gets a blank price. Mana Pool skips blank-price rows on import, so Pool Deck lists them for you to add by hand.
 - **Left out:** maybeboard (unless you tick it), tokens, cards marked as proxies (unless you untick that), and cards Moxfield has no Scryfall ID for.
-- **Quantity:** at most 99 per printing; the popup says when a row was capped.
+- **Quantity:** at most 99 per printing; Pool Deck says when a row was capped.
 
 ## Good to know
 
@@ -52,9 +59,16 @@ The CSV uses the ManaBox format that Mana Pool imports: name, set code, collecto
 
 This is an unofficial, fan-made tool. It isn't made, endorsed, or supported by Moxfield or Mana Pool, and their names appear here only to say which sites it works with. Please don't contact either of them for help with it.
 
-The extension reads the deck you have open on moxfield.com, the same way the page itself does, and saves a file to your computer. It never logs in, uploads, or changes anything on Moxfield or Mana Pool, and it doesn't collect or send your data anywhere.
+The extension and the userscript read the deck you have open on moxfield.com, the same way the page itself does, and saves a file to your computer. It never logs in, uploads, or changes anything on Moxfield or Mana Pool, and it doesn't collect or send your data anywhere.
 
 You use it at your own risk. It comes as is, with no guarantees, and I'm not responsible for wrong listings, prices, or anything else that happens while it's installed. Either site can change at any time, which may break things, so always check your Mana Pool inventory after an import. If something looks wrong, open an issue on this repo.
+
+## Development
+
+- `shared.js` holds the CSV logic both versions use. The extension adds `content.js` and `popup/`; the userscript adds `userscript/main.js`.
+- `pool-deck.user.js` is generated, never edited by hand. After changing `shared.js`, `userscript/main.js` or the manifest's version, run `node scripts/build-userscript.js --write`. Without `--write` it only reports whether the file would change.
+- `node --test test/shared.test.js` runs the tests, including one that fails when `pool-deck.user.js` is out of date.
+- Bump `version` in `manifest.json` for each release; the userscript takes its version from there, which is how Tampermonkey notices an update.
 
 ## License
 
