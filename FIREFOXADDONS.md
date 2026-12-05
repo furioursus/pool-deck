@@ -49,7 +49,28 @@ Turn a Moxfield, Archidekt or Deckstats deck, or a Cube Cobra cube, into a CSV y
 **Notes to reviewer**
 
 ```text
-No build step: the uploaded files are the source as written. To test, open a public Moxfield deck (for example [Decision: link to one of christopher's public decks]), click the Pool Deck toolbar button, and click Download CSV. It also works on Archidekt and Deckstats decks and Cube Cobra cubes. It has no host permissions: every site is read only after the toolbar button is clicked (activeTab). It reads the open deck's public card list and saves a CSV file locally. It sends no data anywhere.
+No build step: the uploaded files are the source as written, with no minifying, bundling or transpiling.
+
+To test (no sign-in needed), open each page, click the Pool Deck toolbar button, then Download CSV:
+Moxfield: [link]
+Archidekt: [link]
+Deckstats: [link]
+Cube Cobra: https://cubecobra.com/cube/list/regular
+
+Pool Deck has no host permissions. Each site is read only after the toolbar button is clicked (activeTab), when the popup injects the packaged shared.js and content.js (scripting). It reads the open deck's public card list and saves a CSV file locally. It sends no data anywhere.
+```
+
+**Release notes** (per version, shown on the listing)
+
+0.2.1:
+
+```text
+Pool Deck now works with Archidekt and Deckstats decks and Cube Cobra cubes, as well as Moxfield.
+
+• It no longer asks for access to moxfield.com. It reads a deck site only when you click its toolbar button, and only that tab.
+• Deckstats only has TCGplayer prices, and Cube Cobra only has Mana Pool prices for nonfoil cards. Pool Deck tells you when it switches price source.
+• Cube Cobra cards marked Not Owned or Borrowed are left out. Deckstats cards with no printing picked use Deckstats' default, and Pool Deck lists them so you can check.
+• When Pool Deck can't reach a page, the popup now says why.
 ```
 
 **Screenshots:** reuse `store-assets/screenshot-1-popup.png`, `screenshot-2-csv.png` and `screenshot-3-warnings.png`. AMO accepts the 1280×800 size.
@@ -62,9 +83,9 @@ No build step: the uploaded files are the source as written. To test, open a pub
 |---------|------|---------|--------|
 | 0.1.0 | 2026-11-30 | First release: export a Moxfield deck as a Mana Pool CSV, with board, condition and price choices. | Published |
 | 0.2.0 | 2026-12-01 | Adds Archidekt and Deckstats decks and Cube Cobra cubes, through `activeTab` and `scripting`. | Never uploaded; replaced by 0.2.1 |
-| 0.2.1 | 2026-12-05 | Drops the moxfield.com host permission and content script: Moxfield is now read through `activeTab` and `scripting` like the other sites. Fixes Archidekt, Deckstats and Cube Cobra in Firefox, which looked for the injected scripts in the wrong folder. | Not uploaded |
+| 0.2.1 | 2026-12-05 | Drops the moxfield.com host permission and content script: Moxfield is now read through `activeTab` and `scripting` like the other sites. Fixes Archidekt, Deckstats and Cube Cobra in Firefox, which looked for the injected scripts in the wrong folder. | Published |
 
 ## Review Notes
 
 - No site needs a host permission: clicking the toolbar button grants `activeTab` for that tab, in Firefox as in Chrome, and the popup injects the packaged scripts.
-- The injected script fetches the deck as the page itself would, so cross-origin requests like Moxfield's `api2.moxfield.com` need no extra permission. Confirm this in Firefox before submitting.
+- The injected script fetches the deck as the page itself would, so cross-origin requests like Moxfield's `api2.moxfield.com` need no extra permission. Confirmed in Chrome and Firefox with 0.2.1.

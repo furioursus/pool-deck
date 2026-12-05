@@ -147,7 +147,7 @@ https://github.com/furioursus/pool-deck/blob/main/PRIVACY.md
 |---------|------|---------|--------|
 | 0.1.0 | 2026-11-30 | First release: export a Moxfield deck as a Mana Pool CSV, with board, condition and price choices. | Published |
 | 0.2.0 | 2026-12-01 | Adds Archidekt and Deckstats decks and Cube Cobra cubes. New `activeTab` and `scripting` permissions, neither of which shows an install warning. | Never uploaded; replaced by 0.2.1 |
-| 0.2.1 | 2026-12-05 | Drops the moxfield.com host permission and content script: Moxfield is now read through `activeTab` and `scripting` like the other sites, so Pool Deck has no install warning and no host permissions. The popup now shows the browser's reason when it can't reach a page. | Not uploaded |
+| 0.2.1 | 2026-12-05 | Drops the moxfield.com host permission and content script: Moxfield is now read through `activeTab` and `scripting` like the other sites, so Pool Deck has no install warning and no host permissions. The popup now shows the browser's reason when it can't reach a page. | Published |
 
 ## Review Notes
 
