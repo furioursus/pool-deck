@@ -1,15 +1,15 @@
 # Firefox Add-ons Listing — Pool Deck
 
-> Last Updated: 2026-12-01
+> Last Updated: 2026-12-04
 
 Everything addons.mozilla.org (AMO) asks for when submitting Pool Deck, ready to paste. Listing copy is shared with [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md) wherever the two stores ask the same thing. Items marked **Decision** are christopher's.
 
-**Listing URL:** https://addons.mozilla.org/firefox/addon/pool-deck/. It goes live once review passes.
+**Listing URL:** https://addons.mozilla.org/firefox/addon/pool-deck/.
 
 ## Package
 
 - Build the upload with `node scripts/package-extension.js --firefox --write`. It writes `dist/pool-deck-firefox-v<version>.zip`, which keeps the Firefox settings the Chrome package strips.
-- `npx web-ext lint --source-dir <unzipped package>` runs the same checks AMO does. Version 0.1.0 passed with 0 errors and 0 warnings (web-ext 10.8.0).
+- `npx web-ext lint --source-dir <unzipped package>` runs the same checks AMO does. Version 0.2.0 passed with 0 errors and 0 warnings (web-ext 10.8.0).
 - **Add-on ID:** `pool-deck@furioursus.dev`. It can never change once published.
 - **Data collection:** declared in the manifest as `"required": ["none"]`, which Mozilla has required of every new add-on since 2025-11-03. That key needs Firefox 140 or later on desktop and 142 or later on Android, so those are the minimum versions.
 - Each upload needs a higher `version` in `manifest.json` than the last one AMO accepted.
@@ -60,7 +60,7 @@ No build step: the uploaded files are the source as written. To test, open a pub
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 0.1.0 | 2026-11-30 | First release: export a Moxfield deck as a Mana Pool CSV, with board, condition and price choices. | Submitted |
+| 0.1.0 | 2026-11-30 | First release: export a Moxfield deck as a Mana Pool CSV, with board, condition and price choices. | Published |
 | 0.2.0 | 2026-12-01 | Adds Archidekt and Deckstats decks and Cube Cobra cubes, through `activeTab` and `scripting`. | Not uploaded |
 
 ## Review Notes

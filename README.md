@@ -7,7 +7,7 @@ A free add-on for Chrome and Firefox that turns a deck from Moxfield, Archidekt 
 - **Chrome, Edge, or Brave:** [Chrome Web Store](https://chromewebstore.google.com/detail/obbkfdelfghmbglilmmlhpohlpheonon)
 - **Firefox** (version 140 or later): [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/pool-deck/)
 
-Both stores are still reviewing Pool Deck, so these links may not work yet. Until they do, install it by hand with the steps below.
+The store versions read Moxfield decks only until version 0.2.0 clears review. For Archidekt, Deckstats or Cube Cobra before then, install by hand with the steps below or use the Tampermonkey script.
 
 ## Download
 
