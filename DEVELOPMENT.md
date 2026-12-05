@@ -38,7 +38,7 @@ Each site's API and quirks, as the adapters in `shared.js` read them.
 
 ## Permissions
 
-Moxfield is the only host permission, and its content script is the only one declared. Every other site works through `activeTab` and `scripting`: clicking the toolbar button grants the popup that one tab, and the popup injects `shared.js` and `content.js` if they aren't there yet. Neither permission shows an install warning, so adding a site never makes Chrome disable Pool Deck for existing users until they accept new permissions. A test fails if `host_permissions`, the content script matches, or `permissions` grow beyond that.
+Pool Deck has no host permissions and declares no content scripts. Every site, Moxfield included, works through `activeTab` and `scripting`: clicking the toolbar button grants the popup that one tab, and the popup injects `shared.js` and `content.js` if they aren't there yet. Neither permission shows an install warning, so adding a site never makes Chrome disable Pool Deck for existing users, and the store skips the in-depth review that host permissions trigger. The injected file paths start with `/`: Firefox resolves them from the calling page (`popup/`), Chrome from the extension root, and a leading slash means the root in both. The injected script fetches deck data as the page would, so cross-origin APIs like `api2.moxfield.com` need no host permission either. A test fails if `host_permissions` or `content_scripts` appear, or if `permissions` grows beyond `storage`, `activeTab` and `scripting`.
 
 ## Userscript
 

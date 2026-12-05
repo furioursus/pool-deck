@@ -127,7 +127,7 @@ test('the store package includes every file Chrome loads', () => {
     ...Object.values(m.icons),
     ...Object.values(m.action.default_icon),
     m.action.default_popup,
-    ...m.content_scripts.flatMap((c) => [...(c.js || []), ...(c.css || [])]),
+    ...[...fs.readFileSync('popup/popup.js', 'utf8').matchAll(/files: \[([^\]]+)\]/g)].flatMap((x) => x[1].match(/[\w./-]+\.js/g).map((f) => f.replace(/^\//, ''))),
     ...[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((x) => require('node:path').join('popup', x[1])),
   ].map((f) => require('node:path').normalize(f));
   for (const f of new Set(needed)) assert.ok(FILES.includes(f), `${f} is missing from the package`);
@@ -142,9 +142,9 @@ test('the Firefox package declares its ID and no data collection', () => {
   assert.ok(Number.parseFloat(gecko.strict_min_version) >= 140, 'data_collection_permissions needs Firefox 140+');
 });
 
-test('new sites add no install warnings or required hosts', () => {
+test('no host permissions, content scripts or install warnings', () => {
   const m = JSON.parse(require('node:fs').readFileSync('manifest.json', 'utf8'));
-  assert.deepEqual(m.host_permissions, ['https://moxfield.com/*']);
-  assert.deepEqual(m.content_scripts.flatMap((c) => c.matches), ['https://moxfield.com/*']);
+  assert.equal(m.host_permissions, undefined);
+  assert.equal(m.content_scripts, undefined);
   for (const p of m.permissions) assert.ok(['storage', 'activeTab', 'scripting'].includes(p), `${p} would add an install warning`);
 });

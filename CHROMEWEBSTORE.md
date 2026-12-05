@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — Pool Deck
 
-> Last Updated: 2026-12-04
+> Last Updated: 2026-12-05
 
 Everything the Chrome Web Store developer dashboard asks for, ready to paste. Items marked **Decision** are christopher's to fill in before submitting.
 
@@ -47,8 +47,7 @@ PRIVACY
 Pool Deck doesn't collect, sell or share any data. It reads the deck you have open, builds the file in your browser, and saves only your export choices. No analytics, no tracking, no server.
 
 PERMISSIONS
-• "Read and change your data on moxfield.com": lets Pool Deck read the Moxfield deck you have open. It doesn't change anything on the page.
-• On Archidekt, Deckstats and Cube Cobra, Pool Deck reads the page only when you click its toolbar button, and only that tab.
+• Pool Deck reads a deck site only when you click its toolbar button, and only that tab. It has no access to any site until you do, and it never changes the page.
 • Storage: remembers your export choices.
 
 Pool Deck is an unofficial, fan-made tool. It isn't made, endorsed or supported by Moxfield, Archidekt, Deckstats, Cube Cobra or Mana Pool.
@@ -92,10 +91,11 @@ Screenshots use the real popup with sample deck data, and no Moxfield or Mana Po
 
 | Permission | Type | Justification |
 |------------|------|---------------|
-| `storage` | permissions | Saves the user's export choices (boards to include, card condition, price source and percent, whether to leave out proxies) so the next deck uses the same settings. Nothing else is stored. |
-| `activeTab` | permissions | When the user clicks the toolbar button on an Archidekt, Deckstats or Cube Cobra deck, this gives the popup that one tab's address and lets it read that deck. Access ends when the tab navigates away, and Pool Deck never runs on a tab the user didn't click it on. |
-| `scripting` | permissions | Injects Pool Deck's own packaged scripts (`shared.js`, `content.js`) into the tab `activeTab` granted, so they can read that deck's card list. No remote or generated code is ever injected. |
-| `https://moxfield.com/*` | host_permissions | Pool Deck's main job is exporting the Moxfield deck the user has open. Its content script runs on moxfield.com to read that deck's public card list when the user clicks the toolbar button, and the popup needs the tab's address to know which deck is open. It never changes the page. |
+| `storage` | permissions | Saves the user's export choices (which deck boards to include, the card condition, the price source and percent, and whether to leave out proxies) so the next deck uses the same settings. Nothing else is stored: no deck lists, card data, account details or browsing history. |
+| `activeTab` | permissions | Pool Deck reads Moxfield, Archidekt, Deckstats and Cube Cobra decks without asking for access to any site. When the user clicks the toolbar button on one of those pages, activeTab gives the popup that one tab's address, so it knows which deck is open, and lets it read that deck's card list. Access covers only that tab and ends when it navigates away. Pool Deck never runs on a page the user didn't click it on, and never changes the page. |
+| `scripting` | permissions | Used together with activeTab. After the user clicks the toolbar button on a Moxfield, Archidekt, Deckstats or Cube Cobra deck, the popup injects Pool Deck's own packaged files (shared.js and content.js) into that one tab so they can read the deck's public card list and build the CSV. Only files shipped in the extension are injected; no remote, generated or user-supplied code ever runs, and the page isn't changed. |
+
+**Host permissions:** none, and no declared content scripts, so the dashboard shows no host permission field.
 
 **Remote code:** none. All code ships in the package; the only network request is reading the open deck's card list (JSON) from the site it's on: Moxfield, Archidekt, Deckstats or Cube Cobra.
 
@@ -146,14 +146,28 @@ https://github.com/furioursus/pool-deck/blob/main/PRIVACY.md
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
 | 0.1.0 | 2026-11-30 | First release: export a Moxfield deck as a Mana Pool CSV, with board, condition and price choices. | Published |
-| 0.2.0 | 2026-12-01 | Adds Archidekt and Deckstats decks and Cube Cobra cubes. New `activeTab` and `scripting` permissions, neither of which shows an install warning. | Not uploaded |
+| 0.2.0 | 2026-12-01 | Adds Archidekt and Deckstats decks and Cube Cobra cubes. New `activeTab` and `scripting` permissions, neither of which shows an install warning. | Never uploaded; replaced by 0.2.1 |
+| 0.2.1 | 2026-12-05 | Drops the moxfield.com host permission and content script: Moxfield is now read through `activeTab` and `scripting` like the other sites, so Pool Deck has no install warning and no host permissions. The popup now shows the browser's reason when it can't reach a page. | Not uploaded |
 
 ## Review Notes
 
 ### Known Issues / Limitations
 
 - Private decks can't be read; the popup says so and suggests setting the deck to Unlisted.
-- Reviewers testing it need a public Moxfield deck. **Decision:** paste a link to one of christopher's own public decks in the dashboard's test-instructions field, so it can't disappear before review.
+- Deck links in the test instructions can vanish (an Archidekt deck used in development was deleted by 2026-12-05). Use christopher's own public decks so they stay up through review.
+
+### Test Instructions
+
+Paste into the dashboard's **Test instructions** tab, which allows 500 characters. With all three links filled in it comes to about 439, or 286 without them. That leaves room for a Moxfield link around 49 characters, Archidekt around 36 and Deckstats around 68. **Decision:** fill in the three links with christopher's own public decks.
+
+```text
+No sign-in needed. On each page, click the Pool Deck toolbar button, then Download CSV:
+Moxfield: [link]
+Archidekt: [link]
+Deckstats: [link]
+Cube Cobra: https://cubecobra.com/cube/list/regular
+Each site is read only after that click (activeTab). The CSV is built in the browser; nothing is sent anywhere.
+```
 
 ### Rejection History
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pool Deck
 // @namespace    https://github.com/furioursus/pool-deck
-// @version      0.2.0
+// @version      0.2.1
 // @description  Turn a Moxfield, Archidekt or Deckstats deck, or a Cube Cobra cube, into a CSV for your Mana Pool seller inventory.
 // @author       Christopher Kennedy-Nuñez
 // @license      MIT

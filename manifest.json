@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pool Deck",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Turn a Moxfield, Archidekt or Deckstats deck, or a Cube Cobra cube, into a CSV for your Mana Pool seller inventory.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -10,7 +10,6 @@
     "128": "icons/icon-128.png"
   },
   "permissions": ["storage", "activeTab", "scripting"],
-  "host_permissions": ["https://moxfield.com/*"],
   "action": {
     "default_title": "Pool Deck",
     "default_popup": "popup/popup.html",
@@ -19,13 +18,6 @@
       "32": "icons/icon-32.png"
     }
   },
-  "content_scripts": [
-    {
-      "matches": ["https://moxfield.com/*"],
-      "js": ["shared.js", "content.js"],
-      "run_at": "document_idle"
-    }
-  ],
   "browser_specific_settings": {
     "gecko": {
       "id": "pool-deck@furioursus.dev",

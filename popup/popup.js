@@ -63,13 +63,15 @@
     });
 
   const connect = async () => {
-    if (await message('pd:ping')) return true;
+    if (await message('pd:ping')) return null;
     try {
-      await chrome.scripting.executeScript({ target: { tabId }, files: ['shared.js', 'content.js'] });
-    } catch {
-      return false;
+      const results = await chrome.scripting.executeScript({ target: { tabId }, files: ['/shared.js', '/content.js'] });
+      const error = results?.find((r) => r?.error)?.error;
+      if (error) return error?.message || String(error);
+    } catch (err) {
+      return err?.message || String(err);
     }
-    return Boolean(await message('pd:ping'));
+    return (await message('pd:ping')) ? null : 'the page didn’t answer';
   };
 
   const send = async (type) => {
@@ -117,7 +119,8 @@
     renderDeck({ ok: false, error: NO_DECK });
   } else {
     tabId = tab.id;
-    if (await connect()) preview();
-    else renderDeck({ ok: false, error: 'Pool Deck couldn’t reach this page. Reload it, then click the extension again.' });
+    const failed = await connect();
+    if (!failed) preview();
+    else renderDeck({ ok: false, error: `Pool Deck couldn’t reach this page (${failed}). Reload it, then click the extension again.` });
   }
 })();
