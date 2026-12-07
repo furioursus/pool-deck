@@ -77,6 +77,7 @@ All files are in `store-assets/`. Rebuild them with `node scripts/store-assets.j
 | Screenshot 1 | 1280×800 | ✅ Ready | `store-assets/screenshot-1-popup.png` |
 | Screenshot 2 | 1280×800 | ✅ Ready | `store-assets/screenshot-2-csv.png` |
 | Screenshot 3 | 1280×800 | ✅ Ready | `store-assets/screenshot-3-warnings.png` |
+| Screenshot 4 | 1280×800 | ✅ Ready | `store-assets/screenshot-4-binder.png` |
 | Small Promo Tile | 440×280 | ✅ Ready | `store-assets/promo-small.png` |
 | Marquee Promo Tile | 1400×560 | ✅ Ready | `store-assets/promo-marquee.png` |
 
@@ -85,8 +86,10 @@ All files are in `store-assets/`. Rebuild them with `node scripts/store-assets.j
 - **1, popup:** the popup on a deck, with its copy count, total value, board choices and Download button.
 - **2, CSV:** the downloaded file opened as a table, showing printings, finishes, condition grade and prices.
 - **3, warnings:** a deck with blank prices and a left-out proxy, showing how Pool Deck flags them.
+- **4, binder:** the popup on a Moxfield binder, with per-card conditions on and MTGO copies left out.
+- Screenshot 1 and both promo tiles name decks, cubes and binders, not just Moxfield decks (since 0.3.0).
 
-Screenshots use the real popup with sample deck data, and no Moxfield or Mana Pool logos.
+Screenshots use the real popup with sample deck and binder data, and no Moxfield or Mana Pool logos.
 
 ## Permissions Justification
 

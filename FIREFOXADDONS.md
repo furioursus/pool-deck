@@ -84,7 +84,7 @@ Pool Deck now works with Archidekt and Deckstats decks and Cube Cobra cubes, as 
 • When Pool Deck can't reach a page, the popup now says why.
 ```
 
-**Screenshots:** reuse `store-assets/screenshot-1-popup.png`, `screenshot-2-csv.png` and `screenshot-3-warnings.png`. AMO accepts the 1280×800 size.
+**Screenshots:** reuse `store-assets/screenshot-1-popup.png`, `screenshot-2-csv.png`, `screenshot-3-warnings.png` and `screenshot-4-binder.png`. AMO accepts the 1280×800 size.
 
 **Icon:** taken from the package (`icons/icon-128.png`); nothing to upload.
 

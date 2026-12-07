@@ -49,6 +49,28 @@ const SAMPLE = {
     },
   },
 };
+const binderEntry = (qty, c, condition, extra = {}) => ({ quantity: qty, finish: 'nonFoil', condition, card: c, ...extra });
+const BINDER = {
+  site: 'moxfieldBinder',
+  name: 'Trade Binder',
+  boards: {
+    mainboard: {
+      cards: Object.fromEntries(
+        [
+          binderEntry(1, card('Shai-Hulud', 'sld', '2920', { mp: 43.76, mp_foil: 39.58, usd: 89.98, usd_foil: 66.67 }), 'NM'),
+          binderEntry(1, card('Reliquary Tower', 'sld', '926', { mp_foil: 31.16, usd_foil: 95 }), 'NM', { finish: 'foil' }),
+          binderEntry(2, card('Mystic Sanctuary', 'sld', '2143', { mp_foil: 19.86, usd_foil: 21.59 }), 'NM', { finish: 'foil' }),
+          binderEntry(1, card('Quicksilver Amulet', 'sld', '2924', { mp: 18.74, usd: 39.81 }), 'LP'),
+          binderEntry(2, card('Mental Note', 'sld', '2154', { mp: 7.29, usd: 6.71 }), 'NM'),
+          binderEntry(1, card('Lotus Cobra', '2xm', '168', { mp: 3.4, usd: 3.9 }), 'MP'),
+          binderEntry(3, card('Sol Ring', 'c21', '263', { mp: 1.5, usd: 1.85 }), 'NM'),
+          binderEntry(1, card('Abrupt Decay', 'rtr', '141', { mp: 1.32, usd: 2.28 }), 'HP'),
+          binderEntry(4, card('Lightning Bolt', 'm11', '149', { mp: 1.1, usd: 1.25 }), 'NM', { digital: true }),
+        ].map((e, i) => [`b${i}`, e]),
+      ),
+    },
+  },
+};
 const CLEAN = { ...SAMPLE, boards: { ...SAMPLE.boards, mainboard: { cards: Object.fromEntries(Object.entries(SAMPLE.boards.mainboard.cards).filter(([, e]) => e.card.prices.mp || e.card.prices.mp_foil).filter(([, e]) => !e.isProxy)) } } };
 
 const summary = (deck, settings = {}) => {
@@ -56,8 +78,8 @@ const summary = (deck, settings = {}) => {
   return { ok: true, deckName: deck.name, printings: r.rows.length, copies: r.copies, value: r.value, priceSource: r.priceSource, report: r.report, settings: r.settings };
 };
 
-const popupPage = (dir, name, res, settings = {}) => {
-  const stub = `<script>window.chrome={storage:{sync:{get:async()=>({settings:${JSON.stringify(settings)}}),set:async()=>{}}},runtime:{},tabs:{query:async()=>[{id:1,url:"https://moxfield.com/decks/sample0000000000000000"}],sendMessage:(id,m,cb)=>cb(${JSON.stringify(res)})}};</script>`;
+const popupPage = (dir, name, res, settings = {}, tabUrl = 'https://moxfield.com/decks/sample0000000000000000') => {
+  const stub = `<script>window.chrome={storage:{sync:{get:async()=>({settings:${JSON.stringify(settings)}}),set:async()=>{}}},runtime:{},tabs:{query:async()=>[{id:1,url:${JSON.stringify(tabUrl)}}],sendMessage:(id,m,cb)=>cb(${JSON.stringify(res)})}};</script>`;
   const html = fs
     .readFileSync(path.join(ROOT, 'popup/popup.html'), 'utf8')
     .replace('href="popup.css"', `href="${url(path.join(ROOT, 'popup/popup.css'))}"`)
@@ -109,7 +131,7 @@ const jobs = (dir) => {
   return [
     {
       file: 'screenshot-1-popup.png', w: 1280, h: 800,
-      html: screenshot('Moxfield deck → Mana Pool CSV', 'Turn a deck into a listing file in one click', 'Open any public Moxfield deck, pick your boards, condition and price, and download a CSV that Mana Pool imports.', `<iframe src="${popupPage(dir, 'one', clean)}"></iframe>`, 612),
+      html: screenshot('Deck → Mana Pool CSV', 'Turn a deck into a listing file in one click', 'Open a public deck on Moxfield, Archidekt or Deckstats, or a cube on Cube Cobra, pick your boards, condition and price, and download a CSV that Mana Pool imports.', `<iframe src="${popupPage(dir, 'one', clean)}"></iframe>`, 612),
     },
     {
       file: 'screenshot-2-csv.png', w: 1280, h: 800,
@@ -131,18 +153,22 @@ const jobs = (dir) => {
       html: screenshot('No surprises', 'See what needs attention before you import', 'Pool Deck counts copies and value up front, leaves out proxies, and lists any card without a price so you can add it by hand.', `<iframe src="${popupPage(dir, 'three', full)}"></iframe>`, 712),
     },
     {
+      file: 'screenshot-4-binder.png', w: 1280, h: 800,
+      html: screenshot('Moxfield binders and collections', 'Sell straight from your binder', 'Open a public Moxfield binder or shared collection. Every card keeps the condition and language you set there, and MTGO and Arena copies stay out.', `<iframe src="${popupPage(dir, 'four', summary(BINDER), {}, 'https://moxfield.com/binders/sample000000000000000')}"></iframe>`, 498),
+    },
+    {
       file: 'promo-small.png', w: 440, h: 280,
       html: `<!doctype html><meta charset="utf-8"><style>${BASE_CSS}
         body { width: 440px; height: 280px; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; }
         img { width: 96px; height: 96px; } h1 { font-size: 40px; } p { font-size: 17px; max-width: 340px; }
-      </style><div class="wave" style="height:44px"></div><img src="${ICON}" alt=""><h1>Pool Deck</h1><p>Moxfield deck → Mana Pool CSV</p>`,
+      </style><div class="wave" style="height:44px"></div><img src="${ICON}" alt=""><h1>Pool Deck</h1><p>Deck, cube or binder → Mana Pool CSV</p>`,
     },
     {
       file: 'promo-marquee.png', w: 1400, h: 560,
       html: `<!doctype html><meta charset="utf-8"><style>${BASE_CSS}
         body { width: 1400px; height: 560px; display: flex; align-items: center; gap: 70px; padding: 0 130px; }
         img { width: 260px; height: 260px; } h1 { font-size: 96px; letter-spacing: -2px; } p { font-size: 32px; margin-top: 14px; }
-      </style><div class="wave"></div><img src="${ICON}" alt=""><div><h1>Pool Deck</h1><p>Turn any Moxfield deck into a CSV<br>for your Mana Pool seller inventory.</p></div>`,
+      </style><div class="wave"></div><img src="${ICON}" alt=""><div><h1>Pool Deck</h1><p>Turn a deck, cube or binder into a CSV<br>for your Mana Pool seller inventory.</p></div>`,
     },
   ];
 };
