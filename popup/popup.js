@@ -1,15 +1,18 @@
 (async () => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const NO_DECK = 'Open a deck on Moxfield, Archidekt or Deckstats, or a cube on Cube Cobra, then click the extension again.';
+  const NO_DECK = 'Open a deck on Moxfield, Archidekt or Deckstats, a cube on Cube Cobra, or a public Moxfield binder or collection, then click the extension again.';
   let settings = await PD.load();
   let tabId = null;
   let site = null;
   let previewSeq = 0;
 
   const renderBoards = () => {
+    const boards = PD.boardsFor(site);
+    $('h-boards').hidden = !boards.length;
+    $('boards').hidden = !boards.length;
     $('boards').replaceChildren(
-      ...PD.boardsFor(site).map((b) => {
+      ...boards.map((b) => {
         const label = document.createElement('label');
         label.className = 'check';
         const input = document.createElement('input');
@@ -34,6 +37,9 @@
     $('priceSource').value = settings.priceSource;
     $('pricePct').value = settings.pricePct;
     $('skipProxies').checked = settings.skipProxies;
+    $('cardConditions').checked = settings.cardConditions;
+    $('card-conditions-field').hidden = !PD.hasCardConditions(site);
+    $('condition-field').hidden = PD.hasCardConditions(site) && settings.cardConditions;
     $('pct-field').hidden = settings.priceSource === 'none';
   };
 
@@ -96,6 +102,7 @@
   $('priceSource').addEventListener('change', (e) => update({ priceSource: e.target.value }));
   $('pricePct').addEventListener('change', (e) => update({ pricePct: e.target.value }));
   $('skipProxies').addEventListener('change', (e) => update({ skipProxies: e.target.checked }));
+  $('cardConditions').addEventListener('change', (e) => update({ cardConditions: e.target.checked }));
 
   $('export').addEventListener('click', async () => {
     $('export').disabled = true;
@@ -116,7 +123,7 @@
   renderControls();
 
   if (!ref) {
-    renderDeck({ ok: false, error: NO_DECK });
+    renderDeck({ ok: false, error: PD.noDeckHint(tab?.url || '') || NO_DECK });
   } else {
     tabId = tab.id;
     const failed = await connect();

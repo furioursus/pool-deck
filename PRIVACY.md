@@ -1,16 +1,16 @@
 # Privacy Policy for Pool Deck
 
-Last updated: 2026-12-01
+Last updated: 2026-12-06
 
 Pool Deck does not collect, sell, or share any personal data. It has no analytics, no tracking, and no server of its own.
 
 ## What Pool Deck reads
 
-When you open Pool Deck on a deck page on Moxfield, Archidekt or Deckstats, or a cube page on Cube Cobra, it asks that site for the deck's card list, the same request the site's own page makes. On Archidekt, Deckstats and Cube Cobra it reads the page only when you click its toolbar button, and only that tab. It uses the list only to build a CSV file in your browser. The deck data is never sent anywhere else and isn't kept after you close the popup.
+When you open Pool Deck on a deck page on Moxfield, Archidekt or Deckstats, a cube page on Cube Cobra, or a public binder or collection on Moxfield, it asks that site for the card list, the same request the site's own page makes. The browser extension reads a page only when you click its toolbar button, and only that tab. It uses the list only to build a CSV file in your browser. The deck data is never sent anywhere else and isn't kept after you close the popup.
 
 ## What Pool Deck saves
 
-Pool Deck saves your export choices: which boards to include, the card condition, the price source and percent, and whether to leave out proxies.
+Pool Deck saves your export choices: which boards to include, the card condition, whether to use each card's own condition from Moxfield, the price source and percent, and whether to leave out proxies.
 
 - **Chrome extension:** these choices are saved with your browser's built-in extension storage. If you're signed in to Chrome with sync turned on, Chrome syncs them to your other computers through your Google account, like any extension setting.
 - **Firefox add-on:** these choices are saved with Firefox's built-in add-on storage. If you use Firefox Sync with add-ons turned on, Firefox syncs them through your Mozilla account, like any add-on setting.

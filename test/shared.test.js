@@ -100,6 +100,62 @@ test('reads Cube Cobra finishes and leaves out cards the owner lacks', () => {
   assert.equal(PD.build(deck, { priceSource: 'tcg' }).rows[1].price, 6);
 });
 
+test('reads Moxfield binder and collection links', () => {
+  assert.deepEqual(PD.deckFrom('https://moxfield.com/binders/4s9IuDmao0SAJNJU-KWlFA'), { site: 'moxfieldBinder', id: '4s9IuDmao0SAJNJU-KWlFA' });
+  assert.deepEqual(PD.deckFrom('https://www.moxfield.com/collection/AbC123xyz/'), { site: 'moxfieldCollection', id: 'AbC123xyz' });
+  assert.equal(PD.deckFrom('https://moxfield.com/binders'), null);
+  assert.equal(PD.deckFrom('https://moxfield.com/collection'), null);
+  assert.match(PD.noDeckHint('https://moxfield.com/collection'), /Share on Moxfield/);
+  assert.equal(PD.noDeckHint('https://moxfield.com/decks/public'), null);
+  assert.deepEqual(PD.boardsFor('moxfieldBinder'), []);
+  assert.equal(PD.hasCardConditions('moxfieldBinder'), true);
+  assert.equal(PD.hasCardConditions('moxfield'), false);
+  assert.equal(PD.subtitle('moxfieldBinder'), 'Moxfield binder → Mana Pool CSV');
+});
+
+test('pages through a Moxfield binder and keeps each card’s condition and language', async () => {
+  const item = (name, over = {}) => ({ quantity: 1, condition: 'nearMint', finish: 'nonFoil', game: 'paper', language: { id: 'LD58x', code: 'en' }, card: card({ name, scryfall_id: `mx-${name}` }), ...over });
+  const pages = [
+    { tradeBinder: { name: 'For Sale' }, totalPages: 2, data: [item('Bolt', { quantity: 2 }), item('Bolt', { condition: 'moderatelyPlayed' }), item('Glow', { finish: 'foil', condition: 'mint' })] },
+    { totalPages: 2, data: [item('Kanji', { language: { id: 'EP6jq' } }), item('Fake', { isProxy: true }), item('Online', { game: 'mtgo' }), item('Rough', { condition: 'damaged', cardLanguageId: 'kAVXO', language: undefined })] },
+  ];
+  const urls = [];
+  const deck = { ...(await PD.SITES.moxfieldBinder.load('BinderId123456789', async (u) => { urls.push(u); return pages[urls.length - 1]; })), site: 'moxfieldBinder' };
+  assert.equal(urls.length, 2);
+  assert.match(urls[1], /^https:\/\/api2\.moxfield\.com\/v1\/trade-binders\/BinderId123456789\/search\?pageNumber=2&pageSize=100&/);
+  assert.equal(deck.name, 'For Sale');
+  const r = PD.build(deck, { condition: 'LP', boards: [] });
+  assert.deepEqual(r.rows.map((x) => [x.name, x.finish, x.quantity, x.condition, x.lang]), [
+    ['Bolt', 'nonfoil', 2, 'NM', 'en'], ['Bolt', 'nonfoil', 1, 'MP', 'en'], ['Glow', 'foil', 1, 'NM', 'en'], ['Kanji', 'nonfoil', 1, 'NM', 'ja'], ['Rough', 'nonfoil', 1, 'DMG', 'fr'],
+  ]);
+  assert.equal(r.report.proxies, 1);
+  assert.equal(r.report.digital, 1);
+  assert.ok(PD.notes(r.report).includes('1 MTGO or Arena card left out'));
+  const csv = PD.toCsv(r).split('\n');
+  assert.ok(csv[2].endsWith(',excellent,en,1.50'), csv[2]);
+  assert.ok(csv[5].includes(',poor,fr,'), csv[5]);
+  const flat = PD.build(deck, { condition: 'LP', cardConditions: false });
+  assert.deepEqual(flat.rows.map((x) => [x.name, x.quantity, x.condition]).slice(0, 2), [['Bolt', 3, 'LP'], ['Glow', 1, 'LP']]);
+});
+
+test('turns a real Moxfield binder response into Mana Pool rows', async () => {
+  const page = require('./fixtures/moxfield-binder.json');
+  const deck = { ...(await PD.SITES.moxfieldBinder.load('4s9IuDmao0SAJNJU-KWlFA', async () => page)), site: 'moxfieldBinder' };
+  const r = PD.build(deck, {});
+  assert.equal(deck.name, 'Dollar and Up to Sell');
+  assert.equal(r.copies, 8);
+  assert.equal(r.value.toFixed(2), '187.54');
+  assert.deepEqual(PD.notes(r.report), []);
+  assert.equal(PD.toCsv(r).split('\n')[6], 'Shai-Hulud,SLD,2920,foil,1,b1ad67bd-6f37-434b-b6b4-876b4c238a43,mint,en,39.58');
+});
+
+test('Moxfield collections use the public search endpoint', async () => {
+  let url;
+  const deck = await PD.SITES.moxfieldCollection.load('Pub123', async (u) => { url = u; return { userName: 'pup', totalPages: 1, data: [] }; });
+  assert.match(url, /^https:\/\/api2\.moxfield\.com\/v1\/collections\/search\/Pub123\?pageNumber=1&/);
+  assert.equal(deck.name, 'pup’s collection');
+});
+
 test('lists every report problem in plain words', () => {
   const out = PD.notes({ proxies: 2, noPrice: ['A', 'B', 'C', 'D', 'E'], noId: ['X'], capped: ['Island (120)'] });
   assert.deepEqual(out, [

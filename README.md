@@ -1,6 +1,6 @@
 # Pool Deck
 
-A free add-on for Chrome and Firefox that turns a deck from Moxfield, Archidekt or Deckstats, or a cube from Cube Cobra, into a file you can import straight into your Mana Pool seller inventory. It also works with Tampermonkey or Violentmonkey.
+A free add-on for Chrome and Firefox that turns a deck from Moxfield, Archidekt or Deckstats, a cube from Cube Cobra, or a Moxfield binder or collection into a file you can import straight into your Mana Pool seller inventory. It also works with Tampermonkey or Violentmonkey.
 
 ## Get it from a store
 
@@ -39,7 +39,7 @@ It updates itself, and you don't need the ZIP for it.
 
 ## Make a file for Mana Pool
 
-1. Open a deck on Moxfield, Archidekt or Deckstats, or a cube on Cube Cobra. It must be Public or Unlisted.
+1. Open a deck on Moxfield, Archidekt or Deckstats, a cube on Cube Cobra, or a binder or shared collection on Moxfield. Decks must be Public or Unlisted; binders and collections must be Public.
 2. Click the **Pool Deck** icon in the toolbar. With Tampermonkey or Violentmonkey, click the **Pool Deck** button at the top right of the page instead. You'll see how many cards are in the deck and what they're worth.
 3. Pick which parts of the deck to include, the card condition, and the price, then click **Download CSV**.
 4. Import the file from your Mana Pool seller inventory.
@@ -49,16 +49,17 @@ Pool Deck remembers your choices for the next deck. The Tampermonkey version kee
 ## What's in the file
 
 - **Your exact cards:** each card keeps the set, foil or nonfoil, and language from the deck. Archidekt and Deckstats don't record language, so their cards are listed as English.
-- **One condition:** every card gets the condition you pick, from Near Mint to Damaged.
+- **Condition:** for a deck or cube, every card gets the condition you pick, from Near Mint to Damaged. For a Moxfield binder or collection, each card keeps the condition and language you set on Moxfield, unless you untick **Use each card's condition from Moxfield** and pick one for the whole file. Moxfield's Mint is listed as Near Mint, Mana Pool's top grade.
 - **Your price:** Mana Pool's price or TCGplayer's, at whatever percent you choose, or no price at all. Deckstats only has TCGplayer prices, so Pool Deck uses those there, and Cube Cobra only has Mana Pool prices for nonfoil cards.
 - **Cards with no price:** some cards, often etched foils, have no price to copy. Mana Pool won't import those, so Pool Deck lists them for you to add by hand.
-- **Left out:** the maybeboard (unless you tick it), tokens, and cards marked as proxies (unless you untick that). On Cube Cobra, cards marked Not Owned or Borrowed are always left out, and Proxied cards count as proxies.
+- **Left out:** the maybeboard (unless you tick it), tokens, and cards marked as proxies (unless you untick that). In a Moxfield binder or collection, MTGO and Arena copies are always left out. On Cube Cobra, cards marked Not Owned or Borrowed are always left out, and Proxied cards count as proxies.
 - **Deckstats cards with no printing picked:** Deckstats fills in a printing for you, so Pool Deck uses it but lists those cards for you to check.
 - **Up to 99 copies** of each card. Pool Deck tells you if it had to cut any down.
 
 ## Good to know
 
 - Private decks don't work yet. Set the deck to Unlisted, make your file, then set it back.
+- Your own Moxfield collection page (moxfield.com/collection) is private. Click **Share** on it and open the link it gives you, or put the cards you're selling in a Public binder.
 - Prices come from the deck site and may be a little out of date, so check anything expensive before it goes live.
 
 ## Disclaimer

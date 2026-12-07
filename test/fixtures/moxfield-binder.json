@@ -1,0 +1,174 @@
+{
+  "tradeBinder": {
+    "name": "Dollar and Up to Sell",
+    "visibility": "public"
+  },
+  "pageNumber": 1,
+  "pageSize": 100,
+  "totalResults": 6,
+  "totalPages": 1,
+  "data": [
+    {
+      "quantity": 2,
+      "condition": "nearMint",
+      "game": "paper",
+      "finish": "nonFoil",
+      "isFoil": false,
+      "isProxy": false,
+      "isAlter": false,
+      "language": {
+        "id": "LD58x",
+        "code": "en",
+        "name": "English"
+      },
+      "card": {
+        "name": "Mental Note",
+        "set": "sld",
+        "cn": "2154",
+        "scryfall_id": "b2cfc2e0-cd76-4678-a29c-4e5e3d14cd3c",
+        "lang": "en",
+        "prices": {
+          "mp": 7.29,
+          "mp_foil": null,
+          "usd": 6.71,
+          "usd_foil": null
+        }
+      }
+    },
+    {
+      "quantity": 2,
+      "condition": "nearMint",
+      "game": "paper",
+      "finish": "foil",
+      "isFoil": true,
+      "isProxy": false,
+      "isAlter": false,
+      "language": {
+        "id": "LD58x",
+        "code": "en",
+        "name": "English"
+      },
+      "card": {
+        "name": "Mystic Sanctuary",
+        "set": "sld",
+        "cn": "2143",
+        "scryfall_id": "285b5f42-17e2-4036-a309-8abd393c6263",
+        "lang": "en",
+        "prices": {
+          "mp": null,
+          "mp_foil": 19.86,
+          "usd": null,
+          "usd_foil": 21.59
+        }
+      }
+    },
+    {
+      "quantity": 1,
+      "condition": "nearMint",
+      "game": "paper",
+      "finish": "nonFoil",
+      "isFoil": false,
+      "isProxy": false,
+      "isAlter": false,
+      "language": {
+        "id": "LD58x",
+        "code": "en",
+        "name": "English"
+      },
+      "card": {
+        "name": "Quicksilver Amulet",
+        "set": "sld",
+        "cn": "2924",
+        "scryfall_id": "a4ee9949-b9dc-465e-aa68-aae5df3d296b",
+        "lang": "en",
+        "prices": {
+          "mp": 18.74,
+          "mp_foil": 23.95,
+          "usd": null,
+          "usd_foil": null
+        }
+      }
+    },
+    {
+      "quantity": 1,
+      "condition": "nearMint",
+      "game": "paper",
+      "finish": "foil",
+      "isFoil": true,
+      "isProxy": false,
+      "isAlter": false,
+      "language": {
+        "id": "LD58x",
+        "code": "en",
+        "name": "English"
+      },
+      "card": {
+        "name": "Reliquary Tower",
+        "set": "sld",
+        "cn": "926",
+        "scryfall_id": "ff6f6189-f451-4e7e-8c7d-73bc75de385c",
+        "lang": "en",
+        "prices": {
+          "mp": null,
+          "mp_foil": 31.16,
+          "usd": null,
+          "usd_foil": null
+        }
+      }
+    },
+    {
+      "quantity": 1,
+      "condition": "nearMint",
+      "game": "paper",
+      "finish": "nonFoil",
+      "isFoil": false,
+      "isProxy": false,
+      "isAlter": false,
+      "language": {
+        "id": "LD58x",
+        "code": "en",
+        "name": "English"
+      },
+      "card": {
+        "name": "Shai-Hulud",
+        "set": "sld",
+        "cn": "2920",
+        "scryfall_id": "b1ad67bd-6f37-434b-b6b4-876b4c238a43",
+        "lang": "en",
+        "prices": {
+          "mp": 43.76,
+          "mp_foil": 39.58,
+          "usd": null,
+          "usd_foil": null
+        }
+      }
+    },
+    {
+      "quantity": 1,
+      "condition": "nearMint",
+      "game": "paper",
+      "finish": "foil",
+      "isFoil": true,
+      "isProxy": false,
+      "isAlter": false,
+      "language": {
+        "id": "LD58x",
+        "code": "en",
+        "name": "English"
+      },
+      "card": {
+        "name": "Shai-Hulud",
+        "set": "sld",
+        "cn": "2920",
+        "scryfall_id": "b1ad67bd-6f37-434b-b6b4-876b4c238a43",
+        "lang": "en",
+        "prices": {
+          "mp": 43.76,
+          "mp_foil": 39.58,
+          "usd": null,
+          "usd_foil": null
+        }
+      }
+    }
+  ]
+}

@@ -101,13 +101,14 @@ if (!window.__poolDeckUserscript) {
         <ul class="notes" id="deck-notes"></ul>
       </section>
       <section class="card">
-        <h2>Boards to include</h2>
+        <h2 id="h-boards">Boards to include</h2>
         <div class="boards" id="boards"></div>
         <label class="check"><input type="checkbox" id="skipProxies" /> <span>Leave out cards marked as proxies</span></label>
       </section>
       <section class="card">
         <h2>Listing</h2>
-        <label class="field"><span>Condition</span>
+        <label class="check" id="card-conditions-field" hidden><input type="checkbox" id="cardConditions" /> <span>Use each card’s condition from Moxfield</span></label>
+        <label class="field" id="condition-field"><span>Condition</span>
           <select id="condition">
             <option value="NM">Near Mint</option><option value="LP">Lightly Played</option>
             <option value="MP">Moderately Played</option><option value="HP">Heavily Played</option>
@@ -133,7 +134,7 @@ if (!window.__poolDeckUserscript) {
 
   const start = async () => {
     let settings = await readSettings();
-    const site = PD.siteOf(location.href);
+    let site = null;
     let deckRef = null;
     let deck = null;
     let error = null;
@@ -146,27 +147,33 @@ if (!window.__poolDeckUserscript) {
     root.innerHTML = `<style>${CSS}</style>${HTML}`;
     document.body.append(host);
     const $ = (id) => root.getElementById(id);
-    $('sub').textContent = PD.subtitle(site);
-    $('price-hint').textContent = PD.priceHint(site);
 
-    $('boards').replaceChildren(
-      ...PD.boardsFor(site).map((b) => {
-        const label = document.createElement('label');
-        label.className = 'check';
-        const input = document.createElement('input');
-        input.type = 'checkbox';
-        input.value = b.key;
-        input.addEventListener('change', () => {
-          const on = new Set(settings.boards);
-          input.checked ? on.add(b.key) : on.delete(b.key);
-          update({ boards: PD.BOARDS.map((x) => x.key).filter((k) => on.has(k)) });
-        });
-        const span = document.createElement('span');
-        span.textContent = b.label;
-        label.append(input, ' ', span);
-        return label;
-      }),
-    );
+    const renderSite = () => {
+      $('sub').textContent = PD.subtitle(site);
+      $('price-hint').textContent = PD.priceHint(site);
+      const boards = PD.boardsFor(site);
+      $('h-boards').hidden = !boards.length;
+      $('boards').hidden = !boards.length;
+      $('boards').replaceChildren(
+        ...boards.map((b) => {
+          const label = document.createElement('label');
+          label.className = 'check';
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.value = b.key;
+          input.addEventListener('change', () => {
+            const on = new Set(settings.boards);
+            input.checked ? on.add(b.key) : on.delete(b.key);
+            update({ boards: PD.BOARDS.map((x) => x.key).filter((k) => on.has(k)) });
+          });
+          const span = document.createElement('span');
+          span.textContent = b.label;
+          label.append(input, ' ', span);
+          return label;
+        }),
+      );
+      renderControls();
+    };
 
     const renderControls = () => {
       for (const input of $('boards').querySelectorAll('input')) input.checked = settings.boards.includes(input.value);
@@ -174,6 +181,9 @@ if (!window.__poolDeckUserscript) {
       $('priceSource').value = settings.priceSource;
       $('pricePct').value = settings.pricePct;
       $('skipProxies').checked = settings.skipProxies;
+      $('cardConditions').checked = settings.cardConditions;
+      $('card-conditions-field').hidden = !PD.hasCardConditions(site);
+      $('condition-field').hidden = PD.hasCardConditions(site) && settings.cardConditions;
       $('pct-field').hidden = settings.priceSource === 'none';
     };
 
@@ -250,6 +260,7 @@ if (!window.__poolDeckUserscript) {
     $('priceSource').addEventListener('change', (e) => update({ priceSource: e.target.value }));
     $('pricePct').addEventListener('change', (e) => update({ pricePct: e.target.value }));
     $('skipProxies').addEventListener('change', (e) => update({ skipProxies: e.target.checked }));
+    $('cardConditions').addEventListener('change', (e) => update({ cardConditions: e.target.checked }));
 
     $('export').addEventListener('click', () => {
       if (!deck) return;
@@ -264,14 +275,17 @@ if (!window.__poolDeckUserscript) {
 
     const onRoute = () => {
       const ref = PD.deckFrom(location.href);
-      if (ref?.id === deckRef?.id) return;
+      if (ref?.id === deckRef?.id && ref?.site === deckRef?.site) return;
       deckRef = ref;
+      if (ref && ref.site !== site) {
+        site = ref.site;
+        renderSite();
+      }
       host.hidden = !ref;
       if (!ref) setOpen(false);
       else if (isOpen()) loadDeck();
     };
 
-    renderControls();
     onRoute();
     setInterval(onRoute, 500);
   };

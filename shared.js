@@ -16,6 +16,7 @@ const PD = (() => {
     priceSource: 'mp',
     pricePct: 100,
     skipProxies: true,
+    cardConditions: true,
   };
 
   // Mana Pool reads ManaBox grades, not its own codes: "near_mint" lands as LP.
@@ -141,6 +142,43 @@ const PD = (() => {
     return { name: d.name, boards };
   };
 
+  const MOXFIELD_CONDITION = { mint: 'NM', nearMint: 'NM', lightlyPlayed: 'LP', slightlyPlayed: 'LP', moderatelyPlayed: 'MP', heavilyPlayed: 'HP', damaged: 'DMG' };
+  const MOXFIELD_LANGUAGE = {
+    LD58x: 'en', YxlpG: 'es', kAVXO: 'fr', YnWyB: 'de', EJ5yA: 'it', YdK6v: 'pt', EP6jq: 'ja', LmyKq: 'ko',
+    k71wl: 'ru', YlgbQ: 'zhs', LVN4j: 'zht', E6QRq: 'ph', L3Mxq: 'qya', E0N4v: 'dw', YvdKx: 'tlh',
+  };
+
+  const fromMoxfieldItems = (name) => (items) => ({
+    name,
+    boards: {
+      mainboard: {
+        cards: items.map((e) => ({
+          quantity: e.quantity,
+          finish: e.finish,
+          isFoil: e.isFoil,
+          isProxy: Boolean(e.isProxy),
+          digital: Boolean(e.game) && String(e.game).toLowerCase() !== 'paper',
+          condition: MOXFIELD_CONDITION[e.condition] || null,
+          card: { ...(e.card || {}), lang: e.language?.code || MOXFIELD_LANGUAGE[e.language?.id || e.cardLanguageId] || e.card?.lang || 'en' },
+        })),
+      },
+    },
+  });
+
+  const moxfieldPages = (url, pickName) => async (id, get) => {
+    const items = [];
+    let first = null;
+    for (let page = 1; page <= 500; page++) {
+      const j = await get(url(id, page));
+      first ||= j;
+      items.push(...(j.data || []));
+      if (page >= (Number(j.totalPages) || 0)) break;
+    }
+    return fromMoxfieldItems(pickName(first || {}))(items);
+  };
+
+  const MOXFIELD_QUERY = 'pageSize=100&pricingProvider=manapool&sortType=cardName&sortDirection=ascending&q=+';
+
   const SITES = {
     moxfield: {
       name: 'Moxfield',
@@ -151,6 +189,35 @@ const PD = (() => {
       prices: ['mp', 'tcg'],
       api: (id) => `https://api2.moxfield.com/v3/decks/all/${encodeURIComponent(id)}`,
       normalize: (d) => ({ name: d.name, boards: d.boards }),
+    },
+    moxfieldBinder: {
+      name: 'Moxfield',
+      kind: 'binder',
+      host: /(^|\.)moxfield\.com$/,
+      id: (path) => path.match(/^\/binders\/([A-Za-z0-9_-]{16,})\/?$/)?.[1],
+      boards: [],
+      cardConditions: true,
+      prices: ['mp', 'tcg'],
+      load: moxfieldPages(
+        (id, page) => `https://api2.moxfield.com/v1/trade-binders/${encodeURIComponent(id)}/search?pageNumber=${page}&${MOXFIELD_QUERY}`,
+        (j) => j.tradeBinder?.name,
+      ),
+    },
+    moxfieldCollection: {
+      name: 'Moxfield',
+      kind: 'collection',
+      host: /(^|\.)moxfield\.com$/,
+      id: (path) => path.match(/^\/collection\/([A-Za-z0-9_-]{6,})\/?$/)?.[1],
+      boards: [],
+      cardConditions: true,
+      prices: ['mp', 'tcg'],
+      load: moxfieldPages(
+        (id, page) => `https://api2.moxfield.com/v1/collections/search/${encodeURIComponent(id)}?pageNumber=${page}&${MOXFIELD_QUERY}`,
+        (j) => {
+          const owner = j.userName || j.user?.userName || j.createdBy?.userName;
+          return owner ? `${owner}’s collection` : 'Moxfield collection';
+        },
+      ),
     },
     archidekt: {
       name: 'Archidekt',
@@ -195,16 +262,36 @@ const PD = (() => {
   };
 
   const deckFrom = (url) => {
-    const site = siteOf(url);
-    if (!site) return null;
-    const id = SITES[site].id(new URL(url).pathname);
-    return id ? { site, id } : null;
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return null;
+    }
+    for (const [site, s] of Object.entries(SITES)) {
+      if (!s.host.test(parsed.hostname)) continue;
+      const id = s.id(parsed.pathname);
+      if (id) return { site, id };
+    }
+    return null;
+  };
+
+  const noDeckHint = (url) => {
+    try {
+      const { hostname, pathname } = new URL(url);
+      if (SITES.moxfield.host.test(hostname) && /^\/collection\/?$/.test(pathname)) {
+        return 'This is your private collection page. Use Share on Moxfield to get your collection’s public link, open it, then click Pool Deck again.';
+      }
+    } catch {}
+    return null;
   };
 
   const boardsFor = (site) => {
     const s = SITES[site] || SITES.moxfield;
     return BOARDS.filter((b) => s.boards.includes(b.key)).map((b) => ({ ...b, label: s.labels?.[b.key] || b.label }));
   };
+
+  const hasCardConditions = (site) => Boolean(SITES[site]?.cardConditions);
 
   const cleanSettings = (raw) => {
     const s = { ...DEFAULT_SETTINGS, ...(raw || {}) };
@@ -215,6 +302,7 @@ const PD = (() => {
     const pct = Number(s.pricePct);
     s.pricePct = Number.isFinite(pct) ? Math.min(500, Math.max(1, Math.round(pct))) : DEFAULT_SETTINGS.pricePct;
     s.skipProxies = Boolean(s.skipProxies);
+    s.cardConditions = Boolean(s.cardConditions);
     return s;
   };
 
@@ -238,7 +326,9 @@ const PD = (() => {
     const settings = cleanSettings(rawSettings);
     const site = SITES[deck.site] || SITES.moxfield;
     const rows = new Map();
-    const report = { proxies: 0, notOwned: 0, noId: [], noPrice: [], capped: [], defaultPrinting: [], priceFallback: null };
+    const report = { proxies: 0, notOwned: 0, digital: 0, noId: [], noPrice: [], capped: [], defaultPrinting: [], priceFallback: null };
+    const perCard = Boolean(site.cardConditions) && settings.cardConditions;
+    const wanted = site.boards.length ? settings.boards.filter((b) => site.boards.includes(b)) : ['mainboard'];
 
     let priceSource = settings.priceSource;
     if (priceSource !== 'none' && !site.prices.includes(priceSource)) {
@@ -246,14 +336,17 @@ const PD = (() => {
       report.priceFallback = `${site.name} has no ${PRICE_LABELS[settings.priceSource]}, so prices use ${PRICE_LABELS[priceSource]}`;
     }
 
-    for (const board of settings.boards) {
-      if (!site.boards.includes(board)) continue;
+    for (const board of wanted) {
       for (const entry of Object.values(deck.boards?.[board]?.cards || {})) {
         const card = entry.card || {};
         const qty = Number(entry.quantity) || 0;
         if (qty < 1) continue;
         if (entry.notOwned) {
           report.notOwned += qty;
+          continue;
+        }
+        if (entry.digital) {
+          report.digital += qty;
           continue;
         }
         if (entry.isProxy && settings.skipProxies) {
@@ -266,7 +359,8 @@ const PD = (() => {
         }
         const finish = finishOf(entry);
         const lang = String(card.lang || 'en').toLowerCase();
-        const key = `${card.scryfall_id}|${finish}|${lang}`;
+        const condition = (perCard && entry.condition) || settings.condition;
+        const key = `${card.scryfall_id}|${finish}|${lang}|${condition}`;
         const row = rows.get(key);
         if (row) {
           row.quantity += qty;
@@ -280,6 +374,7 @@ const PD = (() => {
           quantity: qty,
           scryfallId: card.scryfall_id,
           lang,
+          condition,
           price: priceOf(card, finish, priceSource, settings.pricePct),
           defaultPrinting: Boolean(entry.defaultPrinting),
         });
@@ -307,9 +402,8 @@ const PD = (() => {
   };
 
   const toCsv = (result) => {
-    const grade = CONDITION_GRADE[result.settings.condition];
     const lines = result.rows.map((r) =>
-      [r.name, r.set, r.number, r.finish === 'nonfoil' ? 'normal' : r.finish, r.quantity, r.scryfallId, grade, r.lang, r.price == null ? '' : r.price.toFixed(2)]
+      [r.name, r.set, r.number, r.finish === 'nonfoil' ? 'normal' : r.finish, r.quantity, r.scryfallId, CONDITION_GRADE[r.condition || result.settings.condition], r.lang, r.price == null ? '' : r.price.toFixed(2)]
         .map(quote)
         .join(','),
     );
@@ -334,6 +428,7 @@ const PD = (() => {
     const few = (list) => `${list.slice(0, 4).join('; ')}${list.length > 4 ? '…' : ''}`;
     if (r.priceFallback) out.push(r.priceFallback);
     if (r.proxies) out.push(`${plural(r.proxies, 'proxy', 'proxies')} left out`);
+    if (r.digital) out.push(`${plural(r.digital, 'MTGO or Arena card')} left out`);
     if (r.notOwned) out.push(`${plural(r.notOwned, 'card')} marked Not Owned or Borrowed left out`);
     if (r.noPrice.length) out.push(`No price for ${plural(r.noPrice.length, 'printing')}; Mana Pool will skip ${r.noPrice.length === 1 ? 'it' : 'them'}, so list by hand: ${few(r.noPrice)}`);
     if (r.defaultPrinting?.length) out.push(`No printing picked for ${plural(r.defaultPrinting.length, 'card')}, so ${r.defaultPrinting.length === 1 ? 'it uses' : 'they use'} the site’s default; check ${r.defaultPrinting.length === 1 ? 'it' : 'them'}: ${few(r.defaultPrinting)}`);
@@ -354,12 +449,16 @@ const PD = (() => {
 
   const fetchDeck = async ({ site, id }) => {
     const s = SITES[site];
-    const res = await fetch(s.api(id), { headers: { Accept: 'application/json' } });
-    if (res.status === 404 || res.status === 403 || res.status === 401) {
-      throw new Error(`${s.name} wouldn’t share this ${s.kind}. Private ${s.kind}s aren’t supported yet; make it Unlisted or Public and try again.`);
-    }
-    if (!res.ok) throw new Error(`${s.name} answered ${res.status}. Reload the page and try again.`);
-    return { ...s.normalize(await res.json()), site };
+    const get = async (url) => {
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (res.status === 404 || res.status === 403 || res.status === 401) {
+        throw new Error(`${s.name} wouldn’t share this ${s.kind}. Private ${s.kind}s aren’t supported yet; make it ${s.kind === 'deck' ? 'Unlisted or ' : ''}Public and try again.`);
+      }
+      if (!res.ok) throw new Error(`${s.name} answered ${res.status}. Reload the page and try again.`);
+      return res.json();
+    };
+    const data = s.load ? await s.load(id, get) : s.normalize(await get(s.api(id)));
+    return { ...data, site };
   };
 
   const download = (text, name) => {
@@ -376,7 +475,7 @@ const PD = (() => {
 
   return {
     BOARDS, SITES, DEFAULT_SETTINGS, CONDITION_GRADE,
-    cleanSettings, load, save, siteOf, deckFrom, boardsFor, build, toCsv, fileName, notes, stats, subtitle, priceHint, fetchDeck, download,
+    cleanSettings, load, save, siteOf, deckFrom, noDeckHint, boardsFor, hasCardConditions, build, toCsv, fileName, notes, stats, subtitle, priceHint, fetchDeck, download,
   };
 })();
 

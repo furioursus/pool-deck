@@ -1,6 +1,6 @@
 # Firefox Add-ons Listing — Pool Deck
 
-> Last Updated: 2026-12-05
+> Last Updated: 2026-12-06
 
 Everything addons.mozilla.org (AMO) asks for when submitting Pool Deck, ready to paste. Listing copy is shared with [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md) wherever the two stores ask the same thing. Items marked **Decision** are christopher's.
 
@@ -9,7 +9,7 @@ Everything addons.mozilla.org (AMO) asks for when submitting Pool Deck, ready to
 ## Package
 
 - Build the upload with `node scripts/package-extension.js --firefox --write`. It writes `dist/pool-deck-firefox-v<version>.zip`, which keeps the Firefox settings the Chrome package strips.
-- `npx web-ext lint --source-dir <unzipped package>` runs the same checks AMO does. Version 0.2.1 passed with 0 errors, 0 warnings and 0 notices (web-ext 10.8.0).
+- `npx web-ext lint --source-dir <unzipped package>` runs the same checks AMO does. Version 0.3.0 passed with 0 errors, 0 warnings and 0 notices (web-ext 10.8.0).
 - **Add-on ID:** `pool-deck@furioursus.dev`. It can never change once published.
 - **Data collection:** declared in the manifest as `"required": ["none"]`, which Mozilla has required of every new add-on since 2025-11-03. That key needs Firefox 140 or later on desktop and 142 or later on Android, so those are the minimum versions.
 - Each upload needs a higher `version` in `manifest.json` than the last one AMO accepted.
@@ -31,7 +31,7 @@ Everything addons.mozilla.org (AMO) asks for when submitting Pool Deck, ready to
 **Summary** (shown in search results, max 250 characters)
 
 ```text
-Turn a Moxfield, Archidekt or Deckstats deck, or a Cube Cobra cube, into a CSV you can import into your Mana Pool seller inventory, with your choice of boards, card condition and price.
+Turn a Moxfield, Archidekt or Deckstats deck, a Cube Cobra cube, or a Moxfield binder or collection into a CSV you can import into your Mana Pool seller inventory, with your choice of boards, condition and price.
 ```
 
 **Description:** paste the block under "Detailed Description" in [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md). It reads the same in Firefox.
@@ -52,7 +52,8 @@ Turn a Moxfield, Archidekt or Deckstats deck, or a Cube Cobra cube, into a CSV y
 No build step: the uploaded files are the source as written, with no minifying, bundling or transpiling.
 
 To test (no sign-in needed), open each page, click the Pool Deck toolbar button, then Download CSV:
-Moxfield: [link]
+Moxfield deck: [link]
+Moxfield binder: https://moxfield.com/binders/4s9IuDmao0SAJNJU-KWlFA
 Archidekt: [link]
 Deckstats: [link]
 Cube Cobra: https://cubecobra.com/cube/list/regular
@@ -61,6 +62,16 @@ Pool Deck has no host permissions. Each site is read only after the toolbar butt
 ```
 
 **Release notes** (per version, shown on the listing)
+
+0.3.0:
+
+```text
+Pool Deck now works with public Moxfield binders and shared Moxfield collections, as well as decks and cubes.
+
+• Cards from a binder or collection keep the condition and language you set on Moxfield. Untick "Use each card's condition from Moxfield" to pick one condition for the whole file.
+• MTGO and Arena copies are left out.
+• Your own collection page on Moxfield is private; use its Share link, or put the cards in a Public binder.
+```
 
 0.2.1:
 
@@ -84,6 +95,7 @@ Pool Deck now works with Archidekt and Deckstats decks and Cube Cobra cubes, as 
 | 0.1.0 | 2026-11-30 | First release: export a Moxfield deck as a Mana Pool CSV, with board, condition and price choices. | Published |
 | 0.2.0 | 2026-12-01 | Adds Archidekt and Deckstats decks and Cube Cobra cubes, through `activeTab` and `scripting`. | Never uploaded; replaced by 0.2.1 |
 | 0.2.1 | 2026-12-05 | Drops the moxfield.com host permission and content script: Moxfield is now read through `activeTab` and `scripting` like the other sites. Fixes Archidekt, Deckstats and Cube Cobra in Firefox, which looked for the injected scripts in the wrong folder. | Published |
+| 0.3.0 | 2026-12-06 | Adds public Moxfield binders and shared collections, with each card's own condition and language. No permission changes. | Not uploaded |
 
 ## Review Notes
 
